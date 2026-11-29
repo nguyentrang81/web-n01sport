@@ -1,0 +1,111 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../partials/flash') %>
+
+    <!-- Hero Banner -->
+    <section class="hero-card">
+      <span class="hero-tag">N01SPORT · Đà Nẵng Sport Booking</span>
+      <h1 class="hero-title">
+        Đặt sân thể thao nhanh chóng tại Hải Châu, Thanh Khê &amp; Sơn Trà
+      </h1>
+      <p class="hero-desc">
+        Nền tảng kết nối người chơi thể thao với hệ thống sân cầu lông, bóng đá, pickleball và tennis chất lượng cao tại khu vực trung tâm TP. Đà Nẵng.
+      </p>
+
+      <div class="hero-actions">
+        <% if (currentUser) { %>
+          <a href="/tai-khoan/ho-so" class="btn btn-hero-light">
+            Hồ sơ của tôi
+          </a>
+        <% } else { %>
+          <a href="/dang-ky" class="btn btn-hero-light">
+            Đăng ký tài khoản ngay
+          </a>
+          <a href="/dang-nhap" class="btn btn-hero-ghost">
+            Đăng nhập
+          </a>
+        <% } %>
+      </div>
+    </section>
+
+    <!-- Featured Courts -->
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Sân thể thao nổi bật</h2>
+        <p class="section-subtitle">Chọn sân phù hợp và đặt lịch tập luyện ngay hôm nay</p>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      <% if (courts && courts.length > 0) { %>
+        <% courts.forEach(function(court) { %>
+          <div class="court-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;">
+                <span class="badge badge-green"><%= court.sport_name %></span>
+                <span class="badge badge-lime">Đang mở cửa</span>
+              </div>
+              <h3 style="font-size:1.2rem;font-weight:800;color:var(--slate-900);margin-bottom:0.35rem;">
+                <%= court.name %>
+              </h3>
+              <p style="font-size:0.9rem;color:var(--slate-600);margin-bottom:1rem;">
+                📍 <%= court.facility_name %> · <%= court.ward_name %>
+              </p>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-top:0.85rem;border-top:1px solid var(--slate-100);">
+              <div>
+                <span style="font-size:0.78rem;color:var(--slate-500);display:block;">Giá thuê từ</span>
+                <span class="court-price">
+                  <%= court.min_rate ? Number(court.min_rate).toLocaleString('vi-VN') + ' đ/giờ' : 'Liên hệ' %>
+                </span>
+              </div>
+              <% if (currentUser) { %>
+                <a href="/tai-khoan/ho-so" class="btn btn-outline btn-sm">Xem chi tiết</a>
+              <% } else { %>
+                <a href="/dang-nhap" class="btn btn-primary btn-sm">Đặt sân ngay</a>
+              <% } %>
+            </div>
+          </div>
+        <% }); %>
+      <% } else { %>
+        <div class="card">
+          <p>Hiện chưa có sân thể thao nào đang mở.</p>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Active Facilities -->
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Hệ thống cơ sở thể thao</h2>
+        <p class="section-subtitle">Các cụm sân tại trung tâm thành phố Đà Nẵng</p>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      <% if (facilities && facilities.length > 0) { %>
+        <% facilities.forEach(function(fac) { %>
+          <div class="court-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+                <span class="badge badge-green"><%= fac.ward_name %></span>
+                <span class="badge badge-slate"><%= fac.court_count %> sân hoạt động</span>
+              </div>
+              <h3 style="font-size:1.15rem;font-weight:800;color:var(--slate-900);margin-bottom:0.35rem;">
+                <%= fac.name %>
+              </h3>
+              <p style="font-size:0.9rem;color:var(--slate-600);">
+                📍 <%= fac.address %>
+              </p>
+            </div>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

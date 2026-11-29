@@ -1,0 +1,42 @@
+<header class="navbar">
+  <div class="container navbar-inner">
+    <a href="/" class="brand">
+      <span class="brand-badge">N1</span>
+      <span>
+        N01SPORT
+        <span class="brand-sub">Đà Nẵng Sport Hub</span>
+      </span>
+    </a>
+
+    <ul class="nav-links">
+      <li>
+        <a href="/" class="nav-link <%= currentPath === '/' ? 'active' : '' %>">Trang chủ</a>
+      </li>
+      <% if (currentUser) { %>
+        <li>
+          <a href="/tai-khoan/ho-so" class="nav-link <%= currentPath.startsWith('/tai-khoan/ho-so') ? 'active' : '' %>">
+            Hồ sơ cá nhân
+          </a>
+        </li>
+      <% } %>
+    </ul>
+
+    <div class="nav-actions">
+      <% if (currentUser) { %>
+        <a href="/tai-khoan/ho-so" class="user-pill" title="Xem hồ sơ cá nhân">
+          <span class="user-avatar-sm">
+            <%= currentUser.full_name ? currentUser.full_name.trim().charAt(0).toUpperCase() : 'U' %>
+          </span>
+          <span><%= currentUser.full_name %></span>
+        </a>
+        <form action="/dang-xuat" method="POST" style="display:inline;">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button type="submit" class="btn btn-danger-outline btn-sm">Đăng xuất</button>
+        </form>
+      <% } else { %>
+        <a href="/dang-nhap" class="btn btn-outline btn-sm">Đăng nhập</a>
+        <a href="/dang-ky" class="btn btn-primary btn-sm">Đăng ký ngay</a>
+      <% } %>
+    </div>
+  </div>
+</header>

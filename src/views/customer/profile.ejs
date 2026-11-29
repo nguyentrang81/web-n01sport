@@ -1,0 +1,354 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../partials/flash') %>
+
+    <div class="section-header" style="margin-bottom:1.5rem;">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.4rem;">Tài khoản của tôi</span>
+        <h1 class="section-title">Hồ sơ cá nhân &amp; Bảo mật</h1>
+        <p class="section-subtitle">Quản lý thông tin liên hệ, hạng thành viên và bảo mật tài khoản của bạn.</p>
+      </div>
+    </div>
+
+    <div class="profile-grid">
+      <!-- Left Column: Account Summary & Membership -->
+      <div style="display:grid;gap:1.35rem;">
+        <div class="card profile-summary-card">
+          <div class="profile-summary-banner"></div>
+          <div class="profile-avatar-lg">
+            <%= profile.user.full_name ? profile.user.full_name.trim().charAt(0).toUpperCase() : 'U' %>
+          </div>
+          <h2 class="profile-name"><%= profile.user.full_name %></h2>
+          <p class="profile-contact-sub">
+            <%= profile.user.email || profile.user.phone || 'Chưa cập nhật liên hệ' %>
+          </p>
+
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:0.4rem;">
+            <span class="badge badge-green">
+              ● <%= statusLabels[profile.user.status] || 'Đang hoạt động' %>
+            </span>
+            <% if (profile.roles && profile.roles.length > 0) { %>
+              <% profile.roles.forEach(function(role) { %>
+                <span class="badge badge-lime" title="<%= role.facility_name ? 'Cơ sở: ' + role.facility_name : 'Toàn hệ thống' %>">
+                  <%= roleLabels[role.code] || role.code %>
+                  <% if (role.facility_name) { %> · <%= role.facility_name %><% } %>
+                </span>
+              <% }); %>
+            <% } else { %>
+              <span class="badge badge-slate">Khách hàng</span>
+            <% } %>
+          </div>
+
+          <ul class="profile-meta-list">
+            <li class="profile-meta-item">
+              <span class="profile-meta-label">Email</span>
+              <span class="profile-meta-value"><%= profile.user.email || 'Chưa thiết lập' %></span>
+            </li>
+            <li class="profile-meta-item">
+              <span class="profile-meta-label">Số điện thoại</span>
+              <span class="profile-meta-value"><%= profile.user.phone || 'Chưa thiết lập' %></span>
+            </li>
+            <li class="profile-meta-item">
+              <span class="profile-meta-label">Thiết bị đăng nhập</span>
+              <span class="profile-meta-value"><%= profile.activeSessions %> thiết bị</span>
+            </li>
+            <li class="profile-meta-item">
+              <span class="profile-meta-label">Ngày tham gia</span>
+              <span class="profile-meta-value">
+                <%= profile.user.created_at ? new Date(profile.user.created_at).toLocaleDateString('vi-VN') : '' %>
+              </span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Membership & Linked Profiles -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Thẻ thành viên &amp; Vai trò</h3>
+          </div>
+
+          <div style="display:grid;gap:0.95rem;font-size:0.89rem;">
+            <!-- Customer Membership -->
+            <div style="padding:0.95rem;border-radius:12px;background:var(--green-50);border:1px solid var(--green-200);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem;">
+                <strong style="color:var(--green-900);">Thành viên Đặt sân</strong>
+                <% if (profile.customer) { %>
+                  <span class="badge badge-green">
+                    <%= profile.customer.loyalty_tier_name || 'Thành viên tiêu chuẩn' %>
+                  </span>
+                <% } else { %>
+                  <span class="badge badge-slate">Mới</span>
+                <% } %>
+              </div>
+              <% if (profile.customer) { %>
+                <div style="color:var(--slate-600);display:grid;gap:0.25rem;">
+                  <div>Chủ thẻ: <strong><%= profile.customer.full_name %></strong></div>
+                  <div>Điểm tích lũy: <strong><%= profile.customer.loyalty_points || 0 %> điểm</strong></div>
+                  <% if (profile.customer.home_facility_name) { %>
+                    <div>Cơ sở thường đặt: <strong><%= profile.customer.home_facility_name %></strong></div>
+                  <% } %>
+                </div>
+              <% } else { %>
+                <p style="color:var(--slate-500);">Tích điểm và nâng hạng thành viên khi bạn đặt sân tại hệ thống.</p>
+              <% } %>
+            </div>
+
+            <!-- Employee Profile (if internal staff) -->
+            <% if (profile.employee) { %>
+              <div style="padding:0.95rem;border-radius:12px;background:var(--slate-50);border:1px solid var(--slate-200);">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                  <strong style="color:var(--slate-900);">Thông tin Nhân sự</strong>
+                  <span class="badge badge-lime">Mã NV: <%= profile.employee.employee_code %></span>
+                </div>
+                <div style="color:var(--slate-600);">
+                  <div>Họ tên: <strong><%= profile.employee.full_name %></strong></div>
+                  <div>Trạng thái công tác: <strong><%= profile.employee.status === 'ACTIVE' ? 'Đang làm việc' : 'Ngừng công tác' %></strong></div>
+                </div>
+              </div>
+            <% } %>
+
+            <!-- Coach Profile -->
+            <% if (profile.coachProfiles && profile.coachProfiles.length > 0) { %>
+              <div style="padding:0.95rem;border-radius:12px;background:var(--slate-50);border:1px solid var(--slate-200);">
+                <strong style="color:var(--slate-900);display:block;margin-bottom:0.35rem;">Hồ sơ Huấn luyện viên</strong>
+                <% profile.coachProfiles.forEach(function(cp) { %>
+                  <div style="color:var(--slate-600);margin-bottom:0.35rem;">
+                    <span>Cơ sở: <strong><%= cp.facility_name %></strong></span> ·
+                    <span class="badge badge-green"><%= cp.status === 'APPROVED' ? 'Đã duyệt' : cp.status %></span>
+                  </div>
+                <% }); %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Edit Personal Info & Change Password -->
+      <div style="display:grid;gap:1.5rem;">
+        <div class="card">
+          <div class="tabs-nav">
+            <button
+              type="button"
+              class="tab-btn <%= activeTab !== 'security' ? 'active' : '' %>"
+              data-tab-target="info"
+            >
+              Thông tin cá nhân
+            </button>
+            <button
+              type="button"
+              class="tab-btn <%= activeTab === 'security' ? 'active' : '' %>"
+              data-tab-target="security"
+            >
+              Đổi mật khẩu &amp; Bảo mật
+            </button>
+          </div>
+
+          <!-- Tab 1: Update Profile -->
+          <div class="tab-pane <%= activeTab !== 'security' ? 'active' : '' %>" data-tab-pane="info">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Cập nhật thông tin cá nhân</h2>
+                <p style="font-size:0.88rem;color:var(--slate-500);">
+                  Thông tin này được sử dụng để xác nhận lịch đặt sân và gửi thông báo từ N01SPORT.
+                </p>
+              </div>
+            </div>
+
+            <% if (profileErrors && (profileErrors.general || profileErrors.contact)) { %>
+              <div class="alert alert-error">
+                <span><%= profileErrors.general || profileErrors.contact %></span>
+              </div>
+            <% } %>
+
+            <form action="/tai-khoan/ho-so" method="POST" novalidate>
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+              <div class="form-group">
+                <label class="form-label" for="profile_full_name">Họ và tên <span class="required">*</span></label>
+                <input
+                  type="text"
+                  id="profile_full_name"
+                  name="full_name"
+                  class="form-control <%= profileErrors && profileErrors.full_name ? 'is-invalid' : '' %>"
+                  value="<%= formValues.full_name %>"
+                  required
+                />
+                <% if (profileErrors && profileErrors.full_name) { %>
+                  <div class="field-error"><%= profileErrors.full_name %></div>
+                <% } %>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="profile_email">Địa chỉ Email</label>
+                  <input
+                    type="email"
+                    id="profile_email"
+                    name="email"
+                    class="form-control <%= profileErrors && profileErrors.email ? 'is-invalid' : '' %>"
+                    value="<%= formValues.email %>"
+                    placeholder="name@example.com"
+                  />
+                  <% if (profileErrors && profileErrors.email) { %>
+                    <div class="field-error"><%= profileErrors.email %></div>
+                  <% } %>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="profile_phone">Số điện thoại liên hệ</label>
+                  <input
+                    type="tel"
+                    id="profile_phone"
+                    name="phone"
+                    class="form-control <%= profileErrors && profileErrors.phone ? 'is-invalid' : '' %>"
+                    value="<%= formValues.phone %>"
+                    placeholder="0905123456"
+                  />
+                  <% if (profileErrors && profileErrors.phone) { %>
+                    <div class="field-error"><%= profileErrors.phone %></div>
+                  <% } %>
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;gap:0.75rem;margin-top:0.5rem;">
+                <button type="submit" class="btn btn-primary">
+                  Lưu thay đổi
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Tab 2: Change Password -->
+          <div class="tab-pane <%= activeTab === 'security' ? 'active' : '' %>" data-tab-pane="security">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Đổi mật khẩu</h2>
+                <p style="font-size:0.88rem;color:var(--slate-500);">
+                  Để bảo vệ tài khoản, khi bạn đổi mật khẩu mới, các thiết bị khác đang đăng nhập sẽ tự động được đăng xuất.
+                </p>
+              </div>
+            </div>
+
+            <form action="/tai-khoan/mat-khau" method="POST" novalidate>
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+              <div class="form-group">
+                <label class="form-label" for="current_password">Mật khẩu hiện tại <span class="required">*</span></label>
+                <div class="password-input-wrap">
+                  <input
+                    type="password"
+                    id="current_password"
+                    name="current_password"
+                    class="form-control <%= passwordErrors && passwordErrors.current_password ? 'is-invalid' : '' %>"
+                    placeholder="Nhập mật khẩu đang sử dụng"
+                    required
+                  />
+                  <button type="button" class="password-toggle-btn" data-toggle-password="current_password">Hiện</button>
+                </div>
+                <% if (passwordErrors && passwordErrors.current_password) { %>
+                  <div class="field-error"><%= passwordErrors.current_password %></div>
+                <% } %>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="new_password">Mật khẩu mới <span class="required">*</span></label>
+                  <div class="password-input-wrap">
+                    <input
+                      type="password"
+                      id="new_password"
+                      name="new_password"
+                      class="form-control <%= passwordErrors && passwordErrors.new_password ? 'is-invalid' : '' %>"
+                      placeholder="Tối thiểu 6 ký tự"
+                      required
+                    />
+                    <button type="button" class="password-toggle-btn" data-toggle-password="new_password">Hiện</button>
+                  </div>
+                  <% if (passwordErrors && passwordErrors.new_password) { %>
+                    <div class="field-error"><%= passwordErrors.new_password %></div>
+                  <% } %>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="confirm_password">Xác nhận mật khẩu mới <span class="required">*</span></label>
+                  <div class="password-input-wrap">
+                    <input
+                      type="password"
+                      id="confirm_password"
+                      name="confirm_password"
+                      class="form-control <%= passwordErrors && passwordErrors.confirm_password ? 'is-invalid' : '' %>"
+                      placeholder="Nhập lại mật khẩu mới"
+                      required
+                    />
+                    <button type="button" class="password-toggle-btn" data-toggle-password="confirm_password">Hiện</button>
+                  </div>
+                  <% if (passwordErrors && passwordErrors.confirm_password) { %>
+                    <div class="field-error"><%= passwordErrors.confirm_password %></div>
+                  <% } %>
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;margin-top:0.5rem;">
+                <button type="submit" class="btn btn-primary">
+                  Cập nhật mật khẩu
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Recent Login Activity Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Hoạt động đăng nhập gần đây</h3>
+            <span class="badge badge-green">5 lần gần nhất</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>Trạng thái</th>
+                  <th>Địa chỉ IP</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (profile.recentLogins && profile.recentLogins.length > 0) { %>
+                  <% profile.recentLogins.forEach(function(ev) { %>
+                    <tr>
+                      <td>
+                        <%= ev.attempted_at ? new Date(ev.attempted_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '' %>
+                      </td>
+                      <td>
+                        <% if (ev.outcome === 'SUCCESS') { %>
+                          <span class="badge badge-green">Đăng nhập thành công</span>
+                        <% } else if (ev.outcome === 'REGISTER_SUCCESS') { %>
+                          <span class="badge badge-green">Khởi tạo tài khoản</span>
+                        <% } else if (ev.outcome === 'INVALID_PASSWORD') { %>
+                          <span class="badge badge-slate">Sai mật khẩu</span>
+                        <% } else { %>
+                          <span class="badge badge-slate"><%= ev.outcome %></span>
+                        <% } %>
+                      </td>
+                      <td><code><%= ev.ip_address || '127.0.0.1' %></code></td>
+                    </tr>
+                  <% }); %>
+                <% } else { %>
+                  <tr>
+                    <td colspan="3" style="text-align:center;color:var(--slate-500);">Chưa có lịch sử hoạt động.</td>
+                  </tr>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
