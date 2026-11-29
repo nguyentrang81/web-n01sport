@@ -1,0 +1,132 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../../partials/flash') %>
+    <%- include('../../partials/sidebar') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Quản lý danh mục sân</span>
+        <h1 class="section-title">Danh sách sân thể thao</h1>
+        <p class="section-subtitle">
+          Tra cứu, lọc theo cơ sở hoặc bộ môn và quản lý thông tin vận hành từng sân.
+        </p>
+      </div>
+      <a href="/quan-ly/san/them" class="btn btn-primary">+ Thêm sân mới</a>
+    </div>
+
+    <!-- Filter Form -->
+    <form action="/quan-ly/san" method="GET" class="filter-bar">
+      <div class="filter-item" style="flex:1.4;">
+        <label class="form-label" for="q">Tìm theo tên hoặc mã sân</label>
+        <input
+          type="text"
+          id="q"
+          name="q"
+          class="form-control"
+          placeholder="Nhập tên sân, mã sân hoặc tên cơ sở..."
+          value="<%= filters.q %>"
+        />
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="facilityId">Cơ sở thể thao</label>
+        <select id="facilityId" name="facilityId" class="form-control">
+          <option value="">Tất cả cơ sở trong phạm vi</option>
+          <% facilities.forEach(function(fac) { %>
+            <option value="<%= fac.id %>" <%= String(filters.facilityId) === String(fac.id) ? 'selected' : '' %>>
+              <%= fac.name %>
+            </option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="sportTypeId">Môn thể thao</label>
+        <select id="sportTypeId" name="sportTypeId" class="form-control">
+          <option value="">Tất cả bộ môn</option>
+          <% sportTypes.forEach(function(sp) { %>
+            <option value="<%= sp.id %>" <%= String(filters.sportTypeId) === String(sp.id) ? 'selected' : '' %>>
+              <%= sp.name %>
+            </option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:0.5rem;">
+        <button type="submit" class="btn btn-primary">Lọc kết quả</button>
+        <a href="/quan-ly/san" class="btn btn-outline">Đặt lại</a>
+      </div>
+    </form>
+
+    <!-- Courts List -->
+    <div class="cards-grid">
+      <% if (courts && courts.length > 0) { %>
+        <% courts.forEach(function(court) { %>
+          <div class="court-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;">
+                <span class="badge badge-green"><%= court.sport_name %></span>
+                <span class="badge badge-lime">Mã: <%= court.code %></span>
+              </div>
+
+              <h3 style="font-size:1.18rem;font-weight:800;color:var(--slate-900);margin-bottom:0.35rem;">
+                <%= court.name %>
+              </h3>
+
+              <p style="font-size:0.88rem;color:var(--slate-600);margin-bottom:0.65rem;">
+                📍 <strong><%= court.facility_name %></strong> (<%= court.ward_name %>)
+              </p>
+
+              <% if (court.description) { %>
+                <p style="font-size:0.86rem;color:var(--slate-500);margin-bottom:1rem;">
+                  <%= court.description %>
+                </p>
+              <% } %>
+            </div>
+
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 0;border-top:1px solid var(--slate-100);font-size:0.86rem;">
+                <span style="color:var(--slate-500);">Đơn giá theo giờ:</span>
+                <% if (court.min_rate) { %>
+                  <strong style="color:var(--green-700);font-size:0.98rem;">
+                    <%= Number(court.min_rate).toLocaleString('vi-VN') %>đ
+                    <% if (court.max_rate && Number(court.max_rate) !== Number(court.min_rate)) { %>
+                      – <%= Number(court.max_rate).toLocaleString('vi-VN') %>đ
+                    <% } %>
+                  </strong>
+                <% } else { %>
+                  <span style="color:var(--amber-600);font-weight:600;">Chưa thiết lập giá</span>
+                <% } %>
+              </div>
+
+              <div style="display:flex;flex-wrap:wrap;gap:0.5rem;padding-top:0.5rem;">
+                <a href="/quan-ly/san/<%= court.id %>/sua" class="btn btn-primary btn-sm" style="flex:1;">
+                  Chỉnh sửa &amp; Giờ mở
+                </a>
+                <a href="/quan-ly/lich-san?courtId=<%= court.id %>" class="btn btn-outline btn-sm">
+                  Lịch sân
+                </a>
+                <a href="/quan-ly/bang-gia?courtId=<%= court.id %>" class="btn btn-outline btn-sm">
+                  Bảng giá
+                </a>
+              </div>
+            </div>
+          </div>
+        <% }); %>
+      <% } else { %>
+        <div class="card" style="grid-column: 1 / -1; text-align:center; padding:2.5rem;">
+          <h3 style="font-size:1.15rem;margin-bottom:0.4rem;">Không tìm thấy sân thể thao phù hợp</h3>
+          <p style="color:var(--slate-500);margin-bottom:1.25rem;">
+            Hãy thử thay đổi bộ lọc tìm kiếm hoặc thêm sân mới vào cơ sở của bạn.
+          </p>
+          <a href="/quan-ly/san/them" class="btn btn-primary">+ Thêm sân thể thao mới</a>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

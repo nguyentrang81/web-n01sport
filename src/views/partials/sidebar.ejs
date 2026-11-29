@@ -1,7 +1,22 @@
-<aside class="sidebar">
-  <nav class="card" style="padding:1rem;">
-    <ul style="list-style:none;display:grid;gap:0.5rem;">
-      <li><a href="/tai-khoan/ho-so" class="nav-link <%= currentPath.startsWith('/tai-khoan/ho-so') ? 'active' : '' %>" style="display:block;">Hồ sơ & Bảo mật</a></li>
-    </ul>
-  </nav>
-</aside>
+<div class="mgmt-subnav">
+  <a href="/quan-ly" class="mgmt-tab <%= currentPath === '/quan-ly' ? 'active' : '' %>">
+    Tổng quan
+  </a>
+  <a href="/quan-ly/san" class="mgmt-tab <%= currentPath === '/quan-ly/san' || (currentPath.startsWith('/quan-ly/san/') && !currentPath.endsWith('/them')) ? 'active' : '' %>">
+    Danh sách sân
+  </a>
+  <a href="/quan-ly/san/them" class="mgmt-tab <%= currentPath === '/quan-ly/san/them' ? 'active' : '' %>">
+    + Thêm sân mới
+  </a>
+  <a href="/quan-ly/lich-san" class="mgmt-tab <%= currentPath.startsWith('/quan-ly/lich-san') ? 'active' : '' %>">
+    Lịch hoạt động sân
+  </a>
+  <a href="/quan-ly/bang-gia" class="mgmt-tab <%= currentPath.startsWith('/quan-ly/bang-gia') ? 'active' : '' %>">
+    Bảng giá hiện hành
+  </a>
+  <% if (currentRoles && currentRoles.includes('OWNER')) { %>
+    <a href="/chu-he-thong/bang-gia/them" class="mgmt-tab <%= currentPath.startsWith('/chu-he-thong/bang-gia') ? 'active' : '' %>">
+      + Thiết lập giá sân
+    </a>
+  <% } %>
+</div>

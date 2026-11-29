@@ -1,0 +1,525 @@
+const courtModel = require('../models/court.model');
+const facilityModel = require('../models/facility.model');
+const {
+  validateCourtInput,
+  validateOperatingHoursInput
+} = require('../middlewares/validate');
+
+function getVietnamTodayString() {
+  return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function getMondayAndSunday(dateStr) {
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) {
+    return getMondayAndSunday(getVietnamTodayString());
+  }
+  const day = d.getUTCDay(); // 0 = Sun, 1..6 = Mon..Sat
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  const mon = new Date(d);
+  mon.setUTCDate(d.getUTCDate() + diffToMon);
+
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const cur = new Date(mon);
+    cur.setUTCDate(mon.getUTCDate() + i);
+    const ymd = cur.toISOString().slice(0, 10);
+    const isoWeekday = i + 1;
+    days.push({
+      date: ymd,
+      weekday: isoWeekday,
+      label: courtModel.WEEKDAY_LABELS[isoWeekday],
+      shortDate: ymd.split('-').reverse().slice(0, 2).join('/')
+    });
+  }
+
+  return {
+    fromDate: days[0].date,
+    toDate: days[6].date,
+    prevWeekDate: new Date(mon.getTime() - 7 * 86400000).toISOString().slice(0, 10),
+    nextWeekDate: new Date(mon.getTime() + 7 * 86400000).toISOString().slice(0, 10),
+    days
+  };
+}
+
+// GET /quan-ly (Management Dashboard)
+async function dashboard(req, res, next) {
+  try {
+    const facilities = await facilityModel.listAccessibleFacilities(req.user);
+    const courts = await courtModel.listCourtsForUser(req.user, {});
+    const prices = await courtModel.listActivePrices({ user: req.user });
+
+    return res.render('management/dashboard', {
+      pageTitle: 'Bảng điều khiển Quản lý - N01SPORT',
+      facilities,
+      courts,
+      activePriceCount: prices.length,
+      isOwner: facilityModel.hasGlobalOwnerAccess(req.user)
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// M-2.1.1: GET /quan-ly/san
+async function index(req, res, next) {
+  try {
+    const facilities = await facilityModel.listAccessibleFacilities(req.user);
+    const sportTypes = await courtModel.listSportTypes();
+
+    const filters = {
+      q: req.query.q || '',
+      facilityId: req.query.facilityId || '',
+      sportTypeId: req.query.sportTypeId || '',
+      status: req.query.status || ''
+    };
+
+    const courts = await courtModel.listCourtsForUser(req.user, filters);
+
+    return res.render('management/courts/index', {
+      pageTitle: 'Quản lý danh sách sân - N01SPORT',
+      courts,
+      facilities,
+      sportTypes,
+      filters,
+      isOwner: facilityModel.hasGlobalOwnerAccess(req.user)
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// M-2.1.2: GET /quan-ly/san/them
+async function createForm(req, res, next) {
+  try {
+    const facilities = await facilityModel.listAccessibleFacilities(req.user);
+    const sportTypes = await courtModel.listSportTypes();
+    const amenities = await courtModel.listAmenities();
+
+    return res.render('management/courts/form', {
+      pageTitle: 'Thêm sân thể thao mới - N01SPORT',
+      isEdit: false,
+      court: null,
+      facilities,
+      sportTypes,
+      amenities,
+      errors: {},
+      formData: {
+        facility_id: facilities[0]?.id || '',
+        sport_type_id: sportTypes[0]?.id || '',
+        code: '',
+        name: '',
+        description: '',
+        amenity_ids: amenities.map((a) => Number(a.id))
+      }
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// M-2.1.2: POST /quan-ly/san
+async function store(req, res, next) {
+  try {
+    const facilities = await facilityModel.listAccessibleFacilities(req.user);
+    const sportTypes = await courtModel.listSportTypes();
+    const amenities = await courtModel.listAmenities();
+    const validation = validateCourtInput(req.body, { isCreate: true });
+
+    const formData = {
+      facility_id: req.body.facility_id || '',
+      sport_type_id: req.body.sport_type_id || '',
+      code: req.body.code || '',
+      name: req.body.name || '',
+      description: req.body.description || '',
+      amenity_ids: validation.values.amenityIds
+    };
+
+    if (!validation.isValid) {
+      return res.status(422).render('management/courts/form', {
+        pageTitle: 'Thêm sân thể thao mới - N01SPORT',
+        isEdit: false,
+        court: null,
+        facilities,
+        sportTypes,
+        amenities,
+        errors: validation.errors,
+        formData
+      });
+    }
+
+    // Check facility permission
+    if (!facilityModel.canAccessFacility(req.user, validation.values.facilityId)) {
+      return res.status(403).render('errors/403', {
+        pageTitle: 'Không có quyền trên cơ sở này - N01SPORT',
+        message: 'Bạn chỉ được phép thêm sân cho cơ sở thuộc phạm vi quản lý được giao.'
+      });
+    }
+
+    const targetFacility = await facilityModel.findById(validation.values.facilityId);
+    if (!targetFacility) {
+      return res.status(422).render('management/courts/form', {
+        pageTitle: 'Thêm sân thể thao mới - N01SPORT',
+        isEdit: false,
+        court: null,
+        facilities,
+        sportTypes,
+        amenities,
+        errors: { facility_id: 'Cơ sở đã chọn không tồn tại.' },
+        formData
+      });
+    }
+
+    try {
+      await courtModel.createCourt({
+        actorId: req.user.id,
+        facilityId: validation.values.facilityId,
+        sportTypeId: validation.values.sportTypeId,
+        code: validation.values.code,
+        name: validation.values.name,
+        description: validation.values.description,
+        amenityIds: validation.values.amenityIds
+      });
+    } catch (dbErr) {
+      if (dbErr.field === 'code') {
+        return res.status(409).render('management/courts/form', {
+          pageTitle: 'Thêm sân thể thao mới - N01SPORT',
+          isEdit: false,
+          court: null,
+          facilities,
+          sportTypes,
+          amenities,
+          errors: { code: dbErr.message },
+          formData
+        });
+      }
+      throw dbErr;
+    }
+
+    req.setFlash('success', `Đã thêm sân "${validation.values.name}" (${validation.values.code}) thành công!`);
+    return res.redirect(303, '/quan-ly/san');
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// M-2.1.3: GET /quan-ly/san/:id/sua
+async function editForm(req, res, next) {
+  try {
+    const courtId = Number(req.params.id);
+    const court = await courtModel.findCourtById(courtId);
+    if (!court) {
+      return res.status(404).render('errors/404', {
+        pageTitle: 'Không tìm thấy sân - N01SPORT',
+        requestedUrl: req.originalUrl
+      });
+    }
+
+    if (!facilityModel.canAccessFacility(req.user, court.facility_id)) {
+      return res.status(403).render('errors/403', {
+        pageTitle: 'Không có quyền quản lý sân này - N01SPORT',
+        message: 'Sân thể thao này thuộc cơ sở ngoài phạm vi quản lý của bạn.'
+      });
+    }
+
+    const facilities = await facilityModel.listAccessibleFacilities(req.user);
+    const sportTypes = await courtModel.listSportTypes();
+    const amenities = await courtModel.listAmenities();
+
+    return res.render('management/courts/form', {
+      pageTitle: `Chỉnh sửa ${court.name} - N01SPORT`,
+      isEdit: true,
+      court,
+      facilities,
+      sportTypes,
+      amenities,
+      weekdayLabels: courtModel.WEEKDAY_LABELS,
+      todayStr: getVietnamTodayString(),
+      errors: {},
+      hourErrors: {},
+      formData: {
+        facility_id: court.facility_id,
+        sport_type_id: court.sport_type_id,
+        code: court.code,
+        name: court.name,
+        description: court.description || '',
+        amenity_ids: court.amenityIds
+      }
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// M-2.1.3: POST /quan-ly/san/:id
+async function update(req, res, next) {
+  try {
+    const courtId = Number(req.params.id);
+    const court = await courtModel.findCourtById(courtId);
+    if (!court) {
+      return res.status(404).render('errors/404', {
+        pageTitle: 'Không tìm thấy sân - N01SPORT',
+        requestedUrl: req.originalUrl
+      });
+    }
+
+    if (!facilityModel.canAccessFacility(req.user, court.facility_id)) {
+      return res.status(403).render('errors/403', {
+        pageTitle: 'Không có quyền quản lý sân này - N01SPORT',
+        message: 'Sân thể thao này thuộc cơ sở ngoài phạm vi quản lý của bạn.'
+      });
+    }
+
+    // Disallow changing facility_id to another facility
+    if (req.body.facility_id && Number(req.body.facility_id) !== Number(court.facility_id)) {
+      return res.status(403).render('errors/403', {
+        pageTitle: 'Không được phép đổi cơ sở của sân - N01SPORT',
+        message: 'Theo quy tắc toàn vẹn lịch sử giao dịch, sân đã tạo không được phép chuyển sang cơ sở khác.'
+      });
+    }
+
+    const facilities = await facilityModel.listAccessibleFacilities(req.user);
+    const sportTypes = await courtModel.listSportTypes();
+    const amenities = await courtModel.listAmenities();
+    const validation = validateCourtInput(req.body, { isCreate: false });
+
+    const formData = {
+      facility_id: court.facility_id,
+      sport_type_id: req.body.sport_type_id || court.sport_type_id,
+      code: req.body.code || court.code,
+      name: req.body.name || court.name,
+      description: req.body.description || '',
+      amenity_ids: validation.values.amenityIds
+    };
+
+    if (!validation.isValid) {
+      return res.status(422).render('management/courts/form', {
+        pageTitle: `Chỉnh sửa ${court.name} - N01SPORT`,
+        isEdit: true,
+        court,
+        facilities,
+        sportTypes,
+        amenities,
+        weekdayLabels: courtModel.WEEKDAY_LABELS,
+        todayStr: getVietnamTodayString(),
+        errors: validation.errors,
+        hourErrors: {},
+        formData
+      });
+    }
+
+    try {
+      await courtModel.updateCourt({
+        actorId: req.user.id,
+        courtId,
+        sportTypeId: validation.values.sportTypeId,
+        code: validation.values.code,
+        name: validation.values.name,
+        description: validation.values.description,
+        amenityIds: validation.values.amenityIds
+      });
+    } catch (dbErr) {
+      if (dbErr.field === 'code') {
+        return res.status(409).render('management/courts/form', {
+          pageTitle: `Chỉnh sửa ${court.name} - N01SPORT`,
+          isEdit: true,
+          court,
+          facilities,
+          sportTypes,
+          amenities,
+          weekdayLabels: courtModel.WEEKDAY_LABELS,
+          todayStr: getVietnamTodayString(),
+          errors: { code: dbErr.message },
+          hourErrors: {},
+          formData
+        });
+      }
+      throw dbErr;
+    }
+
+    req.setFlash('success', `Đã cập nhật thông tin sân "${validation.values.name}" thành công.`);
+    return res.redirect(303, `/quan-ly/san/${courtId}/sua`);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// M-2.2.2: POST /quan-ly/san/:id/gio-hoat-dong
+async function updateOperatingHours(req, res, next) {
+  try {
+    const courtId = Number(req.params.id);
+    const court = await courtModel.findCourtById(courtId);
+    if (!court) {
+      return res.status(404).render('errors/404', {
+        pageTitle: 'Không tìm thấy sân - N01SPORT',
+        requestedUrl: req.originalUrl
+      });
+    }
+
+    if (!facilityModel.canAccessFacility(req.user, court.facility_id)) {
+      return res.status(403).render('errors/403', {
+        pageTitle: 'Không có quyền thiết lập giờ hoạt động - N01SPORT',
+        message: 'Bạn không có quyền quản lý trên cơ sở của sân này.'
+      });
+    }
+
+    const validation = validateOperatingHoursInput(req.body);
+    if (!validation.isValid) {
+      const firstErr = Object.values(validation.errors)[0];
+      req.setFlash('error', firstErr || 'Dữ liệu giờ hoạt động không hợp lệ.');
+      const redirectBack = req.body.return_to === 'calendar'
+        ? `/quan-ly/lich-san?courtId=${courtId}`
+        : `/quan-ly/san/${courtId}/sua`;
+      return res.redirect(303, redirectBack);
+    }
+
+    await courtModel.configureCourtOperatingHours({
+      actorId: req.user.id,
+      courtId,
+      facilityId: court.facility_id,
+      weekdays: validation.values.weekdays,
+      opensAt: validation.values.opensAt,
+      closesAt: validation.values.closesAt,
+      validFrom: validation.values.validFrom,
+      validTo: validation.values.validTo
+    });
+
+    req.setFlash(
+      'success',
+      `Đã cập nhật giờ hoạt động (${validation.values.opensAt.slice(0, 5)} – ${validation.values.closesAt.slice(0, 5)}) cho sân ${court.name}.`
+    );
+
+    const redirectUrl = req.body.return_to === 'calendar'
+      ? `/quan-ly/lich-san?courtId=${courtId}`
+      : `/quan-ly/san/${courtId}/sua`;
+    return res.redirect(303, redirectUrl);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// M-2.2.1: GET /quan-ly/lich-san
+async function calendar(req, res, next) {
+  try {
+    const facilities = await facilityModel.listAccessibleFacilities(req.user);
+    const courts = await courtModel.listCourtsForUser(req.user, {
+      facilityId: req.query.facilityId || ''
+    });
+
+    const selectedCourtId = Number(req.query.courtId) || (courts[0] ? Number(courts[0].id) : 0);
+    let selectedCourt = null;
+    if (selectedCourtId) {
+      selectedCourt = await courtModel.findCourtById(selectedCourtId);
+      if (selectedCourt && !facilityModel.canAccessFacility(req.user, selectedCourt.facility_id)) {
+        selectedCourt = null;
+      }
+    }
+
+    const baseDate = req.query.date || getVietnamTodayString();
+    const weekRange = getMondayAndSunday(baseDate);
+
+    let calendarData = { hours: [], bookings: [], blocks: [] };
+    if (selectedCourt) {
+      calendarData = await courtModel.getCourtCalendarData({
+        courtId: selectedCourt.id,
+        fromDate: weekRange.fromDate,
+        toDate: weekRange.toDate
+      });
+    }
+
+    return res.render('management/courts/calendar', {
+      pageTitle: 'Lịch hoạt động sân - N01SPORT',
+      facilities,
+      courts,
+      selectedCourt,
+      selectedFacilityId: req.query.facilityId || (selectedCourt ? selectedCourt.facility_id : ''),
+      baseDate,
+      weekRange,
+      calendarData,
+      weekdayLabels: courtModel.WEEKDAY_LABELS,
+      todayStr: getVietnamTodayString()
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// Public: GET /san (Alobo-style court directory & search)
+async function publicSearch(req, res, next) {
+  try {
+    const sportTypes = await courtModel.listSportTypes();
+    const filters = {
+      q: req.query.q || '',
+      mon: req.query.mon || '',
+      khuVuc: req.query.khuVuc || '',
+      facilityId: req.query.facilityId || ''
+    };
+    const courts = await courtModel.searchPublicCourts(filters);
+
+    return res.render('public/courts/index', {
+      pageTitle: 'Tìm kiếm & Đặt sân thể thao Đà Nẵng - N01SPORT',
+      courts,
+      sportTypes,
+      filters
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// Public: GET /san/:id (Alobo-style court detail, live slot timeline, and pricing table)
+async function publicShow(req, res, next) {
+  try {
+    const courtId = Number(req.params.id);
+    if (!courtId) {
+      return res.status(404).render('errors/404', {
+        pageTitle: 'Không tìm thấy sân - N01SPORT',
+        requestedUrl: req.originalUrl
+      });
+    }
+
+    const court = await courtModel.findCourtById(courtId);
+    if (!court) {
+      return res.status(404).render('errors/404', {
+        pageTitle: 'Không tìm thấy sân - N01SPORT',
+        requestedUrl: req.originalUrl
+      });
+    }
+
+    const selectedDate = req.query.ngay || getVietnamTodayString();
+    const dailySchedule = await courtModel.getCourtDailySlots(courtId, selectedDate);
+    const siblingCourts = (await courtModel.searchPublicCourts({ facilityId: court.facility_id }))
+      .filter((c) => Number(c.id) !== Number(court.id));
+
+    const canManageThisCourt =
+      req.user && facilityModel.canAccessFacility(req.user, court.facility_id);
+    const isOwner = req.user && facilityModel.hasGlobalOwnerAccess(req.user);
+
+    return res.render('public/courts/show', {
+      pageTitle: `${court.name} - ${court.facility_name} | N01SPORT`,
+      court,
+      selectedDate,
+      todayStr: getVietnamTodayString(),
+      dailySchedule,
+      siblingCourts,
+      weekdayLabels: courtModel.WEEKDAY_LABELS,
+      canManageThisCourt,
+      isOwner
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = {
+  dashboard,
+  index,
+  createForm,
+  store,
+  editForm,
+  update,
+  updateOperatingHours,
+  calendar,
+  publicSearch,
+  publicShow
+};

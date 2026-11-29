@@ -1,0 +1,297 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../../partials/flash') %>
+    <%- include('../../partials/sidebar') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">
+          <%= isEdit ? 'Chỉnh sửa thông tin sân' : 'Tạo sân mới' %>
+        </span>
+        <h1 class="section-title">
+          <%= isEdit ? 'Cập nhật sân: ' + court.name : 'Thêm sân thể thao mới' %>
+        </h1>
+        <p class="section-subtitle">
+          <%= isEdit
+            ? 'Cập nhật tên sân, bộ môn, tiện ích đi kèm và cấu hình khung giờ mở cửa hàng tuần.'
+            : 'Điền thông tin cơ bản để tạo sân mới thuộc cơ sở bạn đang quản lý.' %>
+        </p>
+      </div>
+      <a href="/quan-ly/san" class="btn btn-outline">← Quay lại danh sách sân</a>
+    </div>
+
+    <div style="display:grid;grid-template-columns:<%= isEdit ? '1.15fr 1fr' : '1fr' %>;gap:1.5rem;align-items:start;">
+      <!-- Main Court Info Form -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Thông tin cơ bản của sân</h2>
+          <% if (isEdit) { %>
+            <span class="badge badge-green">Đang mở cửa</span>
+          <% } %>
+        </div>
+
+        <form action="<%= isEdit ? '/quan-ly/san/' + court.id : '/quan-ly/san' %>" method="POST" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="facility_id">Cơ sở thể thao <span class="required">*</span></label>
+              <% if (isEdit) { %>
+                <input
+                  type="text"
+                  class="form-control"
+                  value="<%= court.facility_name %> (<%= court.ward_name %>)"
+                  disabled
+                />
+                <input type="hidden" name="facility_id" value="<%= court.facility_id %>" />
+                <div class="form-hint">Cơ sở trực thuộc được cố định để bảo toàn lịch sử đặt sân.</div>
+              <% } else { %>
+                <select
+                  id="facility_id"
+                  name="facility_id"
+                  class="form-control <%= errors && errors.facility_id ? 'is-invalid' : '' %>"
+                  required
+                >
+                  <% facilities.forEach(function(fac) { %>
+                    <option value="<%= fac.id %>" <%= String(formData.facility_id) === String(fac.id) ? 'selected' : '' %>>
+                      <%= fac.name %> (<%= fac.ward_name %>)
+                    </option>
+                  <% }); %>
+                </select>
+                <% if (errors && errors.facility_id) { %>
+                  <div class="field-error"><%= errors.facility_id %></div>
+                <% } %>
+              <% } %>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="sport_type_id">Bộ môn thể thao <span class="required">*</span></label>
+              <select
+                id="sport_type_id"
+                name="sport_type_id"
+                class="form-control <%= errors && errors.sport_type_id ? 'is-invalid' : '' %>"
+                required
+              >
+                <% sportTypes.forEach(function(sp) { %>
+                  <option value="<%= sp.id %>" <%= String(formData.sport_type_id) === String(sp.id) ? 'selected' : '' %>>
+                    <%= sp.name %>
+                  </option>
+                <% }); %>
+              </select>
+              <% if (errors && errors.sport_type_id) { %>
+                <div class="field-error"><%= errors.sport_type_id %></div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="code">Mã sân <span class="required">*</span></label>
+              <input
+                type="text"
+                id="code"
+                name="code"
+                class="form-control <%= errors && errors.code ? 'is-invalid' : '' %>"
+                placeholder="Ví dụ: HC_CL_03"
+                value="<%= formData.code %>"
+                required
+              />
+              <div class="form-hint">Duy nhất trong phạm vi cơ sở (chữ in hoa, số, gạch dưới).</div>
+              <% if (errors && errors.code) { %>
+                <div class="field-error"><%= errors.code %></div>
+              <% } %>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="name">Tên hiển thị của sân <span class="required">*</span></label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                class="form-control <%= errors && errors.name ? 'is-invalid' : '' %>"
+                placeholder="Ví dụ: Sân Cầu lông Thảm Yonex 03"
+                value="<%= formData.name %>"
+                required
+              />
+              <% if (errors && errors.name) { %>
+                <div class="field-error"><%= errors.name %></div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="description">Mô tả thông số &amp; mặt sân</label>
+            <textarea
+              id="description"
+              name="description"
+              rows="3"
+              class="form-control"
+              placeholder="Ví dụ: Mặt thảm tiêu chuẩn thi đấu, trần cao 11m, đèn LED chống chói..."
+            ><%= formData.description %></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Tiện ích đi kèm tại sân</label>
+            <div class="checkbox-pills">
+              <% amenities.forEach(function(am) { %>
+                <label class="checkbox-pill">
+                  <input
+                    type="checkbox"
+                    name="amenity_ids"
+                    value="<%= am.id %>"
+                    <%= Array.isArray(formData.amenity_ids) && formData.amenity_ids.includes(Number(am.id)) ? 'checked' : '' %>
+                  />
+                  <span><%= am.name %></span>
+                </label>
+              <% }); %>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:0.75rem;margin-top:1.25rem;">
+            <a href="/quan-ly/san" class="btn btn-outline">Hủy</a>
+            <button type="submit" class="btn btn-primary">
+              <%= isEdit ? 'Lưu thông tin sân' : 'Tạo sân thể thao' %>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <% if (isEdit) { %>
+        <!-- Right Column: Configure Weekly Operating Hours -->
+        <div style="display:grid;gap:1.35rem;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Thiết lập giờ hoạt động</h2>
+                <p style="font-size:0.86rem;color:var(--slate-500);">
+                  Cấu hình giờ mở/đóng cửa theo thứ trong tuần cho sân <strong><%= court.name %></strong>.
+                </p>
+              </div>
+            </div>
+
+            <form action="/quan-ly/san/<%= court.id %>/gio-hoat-dong" method="POST" novalidate>
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <input type="hidden" name="return_to" value="edit" />
+
+              <div class="form-group">
+                <label class="form-label">Chọn các ngày trong tuần áp dụng <span class="required">*</span></label>
+                <div class="checkbox-pills">
+                  <% Object.keys(weekdayLabels).forEach(function(wd) { %>
+                    <label class="checkbox-pill">
+                      <input type="checkbox" name="weekdays" value="<%= wd %>" checked />
+                      <span><%= weekdayLabels[wd] %></span>
+                    </label>
+                  <% }); %>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="opens_at">Giờ mở cửa <span class="required">*</span></label>
+                  <input
+                    type="time"
+                    id="opens_at"
+                    name="opens_at"
+                    class="form-control"
+                    value="<%= court.hours && court.hours[0] ? String(court.hours[0].opens_at).slice(0,5) : '05:30' %>"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="closes_at">Giờ đóng cửa <span class="required">*</span></label>
+                  <input
+                    type="time"
+                    id="closes_at"
+                    name="closes_at"
+                    class="form-control"
+                    value="<%= court.hours && court.hours[0] ? String(court.hours[0].closes_at).slice(0,5) : '23:00' %>"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="valid_from">Áp dụng từ ngày <span class="required">*</span></label>
+                  <input
+                    type="date"
+                    id="valid_from"
+                    name="valid_from"
+                    class="form-control"
+                    value="<%= todayStr %>"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="valid_to">Đến ngày (để trống nếu lâu dài)</label>
+                  <input
+                    type="date"
+                    id="valid_to"
+                    name="valid_to"
+                    class="form-control"
+                    value=""
+                  />
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;margin-top:0.5rem;">
+                <button type="submit" class="btn btn-primary">
+                  Cập nhật giờ mở cửa
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Current Operating Hours Table -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Lịch mở cửa hiện tại</h3>
+              <a href="/quan-ly/lich-san?courtId=<%= court.id %>" class="btn btn-outline btn-sm">Xem lịch tuần →</a>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Thứ</th>
+                    <th>Khung giờ mở cửa</th>
+                    <th>Hiệu lực từ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (court.hours && court.hours.length > 0) { %>
+                    <% court.hours.forEach(function(h) { %>
+                      <tr>
+                        <td><strong><%= weekdayLabels[h.weekday] || ('Thứ ' + h.weekday) %></strong></td>
+                        <td>
+                          <span class="badge badge-green">
+                            <%= String(h.opens_at).slice(0, 5) %> – <%= String(h.closes_at).slice(0, 5) %>
+                          </span>
+                        </td>
+                        <td>
+                          <%= h.valid_from_str %>
+                          <% if (h.valid_to_str) { %> → <%= h.valid_to_str %><% } %>
+                        </td>
+                      </tr>
+                    <% }); %>
+                  <% } else { %>
+                    <tr>
+                      <td colspan="3" style="text-align:center;color:var(--slate-500);">Chưa thiết lập giờ hoạt động.</td>
+                    </tr>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>
