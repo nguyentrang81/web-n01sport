@@ -1,0 +1,285 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../../partials/flash') %>
+    <%- include('../../partials/sidebar') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Lịch vận hành sân trực quan</span>
+        <h1 class="section-title">Lịch hoạt động &amp; Tình trạng sân theo tuần</h1>
+        <p class="section-subtitle">
+          Bảng thời khóa biểu trực quan 7 ngày × 18 ca trong ngày (05:00 – 23:00), đối chiếu giờ mở cửa, đơn giá và các lượt đặt sân.
+        </p>
+      </div>
+      <% if (selectedCourt) { %>
+        <div style="display:flex;gap:0.55rem;">
+          <a href="/san/<%= selectedCourt.id %>" class="btn btn-outline btn-sm">
+            👁 Xem trang khách hàng
+          </a>
+          <a href="#cap-nhat-gio-mo" class="btn btn-primary btn-sm">
+            ⚙ Điều chỉnh giờ mở cửa
+          </a>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Top Filter & Week Navigation Bar -->
+    <form action="/quan-ly/lich-san" method="GET" class="filter-bar" style="margin-bottom:1rem;">
+      <div class="filter-item">
+        <label class="form-label" for="cal_facility">Cụm sân / Cơ sở</label>
+        <select id="cal_facility" name="facilityId" class="form-control" onchange="this.form.submit()">
+          <option value="">Tất cả cơ sở trong phạm vi</option>
+          <% facilities.forEach(function(fac) { %>
+            <option value="<%= fac.id %>" <%= String(selectedFacilityId) === String(fac.id) ? 'selected' : '' %>>
+              <%= fac.name %>
+            </option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="cal_date">Chọn ngày trong tuần</label>
+        <input
+          type="date"
+          id="cal_date"
+          name="date"
+          class="form-control"
+          value="<%= baseDate %>"
+          onchange="this.form.submit()"
+        />
+      </div>
+
+      <% if (selectedCourt) { %>
+        <input type="hidden" name="courtId" value="<%= selectedCourt.id %>" />
+      <% } %>
+
+      <div style="display:flex;gap:0.45rem;align-items:center;">
+        <a
+          href="/quan-ly/lich-san?<%= selectedFacilityId ? 'facilityId=' + selectedFacilityId + '&' : '' %><%= selectedCourt ? 'courtId=' + selectedCourt.id + '&' : '' %>date=<%= weekRange.prevWeekDate %>"
+          class="btn btn-outline btn-sm"
+        >
+          ← Tuần trước
+        </a>
+        <a
+          href="/quan-ly/lich-san?<%= selectedFacilityId ? 'facilityId=' + selectedFacilityId + '&' : '' %><%= selectedCourt ? 'courtId=' + selectedCourt.id : '' %>"
+          class="btn btn-primary btn-sm"
+        >
+          Hôm nay
+        </a>
+        <a
+          href="/quan-ly/lich-san?<%= selectedFacilityId ? 'facilityId=' + selectedFacilityId + '&' : '' %><%= selectedCourt ? 'courtId=' + selectedCourt.id + '&' : '' %>date=<%= weekRange.nextWeekDate %>"
+          class="btn btn-outline btn-sm"
+        >
+          Tuần sau →
+        </a>
+      </div>
+    </form>
+
+    <!-- Quick Court Switcher Pills (Alobo Style) -->
+    <% if (courts && courts.length > 0) { %>
+      <div class="court-switcher">
+        <% courts.forEach(function(c) { %>
+          <a
+            href="/quan-ly/lich-san?<%= selectedFacilityId ? 'facilityId=' + selectedFacilityId + '&' : '' %>courtId=<%= c.id %>&date=<%= baseDate %>"
+            class="court-pill <%= selectedCourt && Number(selectedCourt.id) === Number(c.id) ? 'active' : '' %>"
+          >
+            <span><%= c.name %></span>
+            <span style="opacity:0.8;font-size:0.78rem;">(<%= c.sport_name %>)</span>
+          </a>
+        <% }); %>
+      </div>
+    <% } %>
+
+    <% if (selectedCourt) { %>
+      <!-- Active Court Header & Legend Bar -->
+      <div class="card" style="margin-bottom:1.15rem;padding:1.15rem 1.4rem;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;">
+          <div>
+            <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.25rem;">
+              <span class="badge badge-green"><%= selectedCourt.sport_name %></span>
+              <span class="badge badge-lime">Mã sân: <%= selectedCourt.code %></span>
+              <span style="font-size:0.86rem;color:var(--slate-500);font-weight:600;">
+                📍 <%= selectedCourt.facility_name %>
+              </span>
+            </div>
+            <h2 style="font-size:1.25rem;font-weight:800;color:var(--slate-900);">
+              <%= selectedCourt.name %> · Tuần từ <%= weekRange.days[0].shortDate %> đến <%= weekRange.days[6].shortDate %>
+            </h2>
+          </div>
+
+          <div class="slot-legend">
+            <span class="legend-item">
+              <span class="legend-dot" style="background:var(--green-50);border:1.5px solid var(--green-400);"></span>
+              <span>Trống (Giờ thường)</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot" style="background:#ecfccb;border:1.5px solid #84cc16;"></span>
+              <span>Trống (Giờ cao điểm)</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot" style="background:#dbeafe;border:1.5px solid #60a5fa;"></span>
+              <span>Đã có khách đặt</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot" style="background:var(--red-50);border:1.5px solid #f87171;"></span>
+              <span>Tạm chặn / Bảo trì</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot" style="background:var(--slate-100);border:1.5px solid var(--slate-300);"></span>
+              <span>Ngoài giờ mở cửa</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7-Day x 18-Hour Visual Timetable Matrix (Alobo Style) -->
+      <div class="timetable-wrap" style="margin-bottom:1.75rem;">
+        <table class="timetable-grid">
+          <thead>
+            <tr>
+              <th style="width:96px;">Khung giờ</th>
+              <% weekRange.days.forEach(function(day) { %>
+                <th class="<%= day.date === todayStr ? 'is-today-col' : '' %>">
+                  <div style="font-size:0.88rem;"><%= day.label %></div>
+                  <div style="font-size:0.76rem;opacity:0.88;font-weight:500;">
+                    <%= day.shortDate %><% if (day.date === todayStr) { %> · Hôm nay<% } %>
+                  </div>
+                </th>
+              <% }); %>
+            </tr>
+          </thead>
+          <tbody>
+            <% for (let h = 5; h < 23; h++) { %>
+              <%
+                const startHm = String(h).padStart(2, '0') + ':00';
+                const endHm = String(h + 1).padStart(2, '0') + ':00';
+                const startHms = startHm + ':00';
+                const endHms = endHm + ':00';
+              %>
+              <tr>
+                <td class="timetable-time-col">
+                  <%= startHm %> – <%= endHm %>
+                </td>
+                <% weekRange.days.forEach(function(day) { %>
+                  <%
+                    const dayHours = (calendarData.hours || []).filter(hr => Number(hr.weekday) === Number(day.weekday));
+                    const isOpen = dayHours.some(hr => String(hr.opens_at) <= startHms && endHms <= String(hr.closes_at));
+
+                    const dayPrices = (calendarData.prices || []).filter(pr => Number(pr.weekday) === Number(day.weekday));
+                    const matchedPrice = dayPrices.find(pr => String(pr.starts_time) <= startHms && startHms < String(pr.ends_time));
+                    const rateNum = matchedPrice ? Number(matchedPrice.hourly_rate) : null;
+
+                    const booking = (calendarData.bookings || []).find(
+                      b => b.local_date === day.date && b.start_local_time < endHm && startHm < b.end_local_time
+                    );
+                    const block = (calendarData.blocks || []).find(
+                      bl => bl.local_date === day.date && bl.start_local_time < endHm && startHm < bl.end_local_time
+                    );
+                  %>
+                  <td>
+                    <% if (!isOpen) { %>
+                      <div class="tt-cell tt-closed">
+                        <span style="font-size:0.74rem;">Đóng cửa</span>
+                      </div>
+                    <% } else if (block) { %>
+                      <div class="tt-cell tt-blocked" title="<%= block.reason %>">
+                        <span>Bảo trì</span>
+                        <span style="font-size:0.72rem;font-weight:500;"><%= block.start_local_time %>-<%= block.end_local_time %></span>
+                      </div>
+                    <% } else if (booking) { %>
+                      <div class="tt-cell tt-booked" title="Mã đơn: <%= booking.code %> - KH: <%= booking.customer_name %>">
+                        <span><%= booking.customer_name %></span>
+                        <span style="font-size:0.72rem;font-weight:600;"><%= booking.code %></span>
+                      </div>
+                    <% } else { %>
+                      <div class="tt-cell <%= h >= 17 ? 'tt-peak' : 'tt-available' %>">
+                        <span style="font-weight:800;">
+                          <%= rateNum ? (rateNum / 1000) + 'k' : 'Trống' %>
+                        </span>
+                        <span style="font-size:0.7rem;opacity:0.82;">Còn trống</span>
+                      </div>
+                    <% } %>
+                  </td>
+                <% }); %>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Quick Operating Hours Update Form -->
+      <div class="card" id="cap-nhat-gio-mo">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Thiết lập &amp; Điều chỉnh giờ mở cửa — <%= selectedCourt.name %></h3>
+            <p style="font-size:0.86rem;color:var(--slate-500);">
+              Chọn các ngày trong tuần để đồng bộ khung giờ mở cửa và đóng cửa mới.
+            </p>
+          </div>
+          <a href="/quan-ly/bang-gia?courtId=<%= selectedCourt.id %>" class="btn btn-outline btn-sm">
+            Xem biểu giá sân này →
+          </a>
+        </div>
+
+        <form action="/quan-ly/san/<%= selectedCourt.id %>/gio-hoat-dong" method="POST" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input type="hidden" name="return_to" value="calendar" />
+
+          <div class="form-group">
+            <label class="form-label">Chọn các thứ trong tuần áp dụng</label>
+            <div class="checkbox-pills">
+              <% Object.keys(weekdayLabels).forEach(function(wd) { %>
+                <label class="checkbox-pill">
+                  <input type="checkbox" name="weekdays" value="<%= wd %>" checked />
+                  <span><%= weekdayLabels[wd] %></span>
+                </label>
+              <% }); %>
+            </div>
+          </div>
+
+          <div class="form-row" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+            <div class="form-group">
+              <label class="form-label" for="cal_opens_at">Giờ mở cửa</label>
+              <input
+                type="time"
+                id="cal_opens_at"
+                name="opens_at"
+                class="form-control"
+                value="<%= calendarData.hours && calendarData.hours[0] ? String(calendarData.hours[0].opens_at).slice(0,5) : '05:30' %>"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cal_closes_at">Giờ đóng cửa</label>
+              <input
+                type="time"
+                id="cal_closes_at"
+                name="closes_at"
+                class="form-control"
+                value="<%= calendarData.hours && calendarData.hours[0] ? String(calendarData.hours[0].closes_at).slice(0,5) : '23:00' %>"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cal_valid_from">Áp dụng từ ngày</label>
+              <input type="date" id="cal_valid_from" name="valid_from" class="form-control" value="<%= todayStr %>" required />
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary">Lưu giờ hoạt động</button>
+          </div>
+        </form>
+      </div>
+    <% } else { %>
+      <div class="card" style="text-align:center;padding:2.5rem;">
+        <p style="color:var(--slate-500);">Chưa có sân thể thao nào để hiển thị lịch hoạt động.</p>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

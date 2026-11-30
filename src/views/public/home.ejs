@@ -1,0 +1,192 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../partials/flash') %>
+
+    <!-- Hero Banner with Quick Search Bar (Alobo Style) -->
+    <section class="hero-card">
+      <span class="hero-tag">N01SPORT · Đặt lịch sân thể thao trực tuyến</span>
+      <h1 class="hero-title">
+        Tìm &amp; Đặt sân Cầu lông, Pickleball, Bóng đá tại Đà Nẵng
+      </h1>
+      <p class="hero-desc">
+        Xem trực quan khung giờ trống theo thời gian thực, bảng giá minh bạch theo giờ và giữ chỗ nhanh chóng tại Hải Châu, Thanh Khê, Sơn Trà.
+      </p>
+
+      <form action="/san" method="GET" class="quick-search-bar">
+        <div>
+          <input
+            type="text"
+            name="q"
+            class="form-control"
+            placeholder="Nhập tên sân, cụm sân hoặc đường phố..."
+          />
+        </div>
+        <div>
+          <select name="mon" class="form-control">
+            <option value="">Tất cả bộ môn</option>
+            <% if (typeof sportTypes !== 'undefined' && sportTypes) { %>
+              <% sportTypes.forEach(function(sp) { %>
+                <option value="<%= sp.id %>"><%= sp.name %></option>
+              <% }); %>
+            <% } %>
+          </select>
+        </div>
+        <div>
+          <select name="khuVuc" class="form-control">
+            <option value="">Tất cả khu vực Đà Nẵng</option>
+            <option value="Hải Châu">Quận Hải Châu</option>
+            <option value="Thanh Khê">Quận Thanh Khê</option>
+            <option value="Sơn Trà">Quận Sơn Trà</option>
+          </select>
+        </div>
+        <div>
+          <button type="submit" class="btn btn-primary" style="width:100%;padding:0.75rem 1.4rem;">
+            Tìm sân ngay
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Quick Sport Category Chips -->
+    <% if (typeof sportTypes !== 'undefined' && sportTypes && sportTypes.length > 0) { %>
+      <div class="sport-chips">
+        <a href="/san" class="sport-chip active">Tất cả sân nổi bật</a>
+        <% sportTypes.forEach(function(sp) { %>
+          <a href="/san?mon=<%= sp.id %>" class="sport-chip">
+            <%= sp.name %>
+          </a>
+        <% }); %>
+        <a href="/san?khuVuc=Hải+Châu" class="sport-chip">📍 Hải Châu</a>
+        <a href="/san?khuVuc=Thanh+Khê" class="sport-chip">📍 Thanh Khê</a>
+        <a href="/san?khuVuc=Sơn+Trà" class="sport-chip">📍 Sơn Trà</a>
+      </div>
+    <% } %>
+
+    <!-- Featured Courts (Alobo Visual Cards) -->
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Sân thể thao nổi bật tại Đà Nẵng</h2>
+        <p class="section-subtitle">Bấm vào từng sân để xem bảng giờ trống trực quan, tiện ích và biểu giá chi tiết</p>
+      </div>
+      <a href="/san" class="btn btn-outline btn-sm">Xem tất cả sân →</a>
+    </div>
+
+    <div class="cards-grid">
+      <% if (courts && courts.length > 0) { %>
+        <% courts.forEach(function(court) { %>
+          <%
+            let coverClass = '';
+            if (court.sport_name && court.sport_name.toLowerCase().includes('pickleball')) coverClass = 'sport-pickleball';
+            else if (court.sport_name && court.sport_name.toLowerCase().includes('bóng đá')) coverClass = 'sport-football';
+            else if (court.sport_name && court.sport_name.toLowerCase().includes('tennis')) coverClass = 'sport-tennis';
+          %>
+          <article class="venue-card">
+            <a href="/san/<%= court.id %>" class="venue-cover <%= coverClass %>">
+              <div class="venue-cover-top">
+                <span class="venue-sport-pill"><%= court.sport_name %></span>
+                <span class="venue-status-pill">● Đang mở cửa</span>
+              </div>
+              <div class="venue-cover-bottom">
+                <div style="font-size:0.8rem;opacity:0.9;font-weight:600;">
+                  <%= court.district_label ? 'Quận ' + court.district_label : court.ward_name %>
+                </div>
+                <div style="font-size:1.05rem;font-weight:800;">
+                  <%= court.facility_name %>
+                </div>
+              </div>
+            </a>
+
+            <div class="venue-body">
+              <a href="/san/<%= court.id %>" class="venue-title">
+                <%= court.name %>
+              </a>
+
+              <div class="venue-meta">
+                <div>📍 <%= court.facility_address || (court.facility_name + ' · ' + court.ward_name) %></div>
+                <div>🕒 Giờ mở cửa: <strong><%= court.open_hours_label || '05:30 - 23:00' %></strong></div>
+              </div>
+
+              <% if (court.amenityNames && court.amenityNames.length > 0) { %>
+                <div class="amenity-tags">
+                  <% court.amenityNames.slice(0, 3).forEach(function(am) { %>
+                    <span class="amenity-tag"><%= am %></span>
+                  <% }); %>
+                  <% if (court.amenityNames.length > 3) { %>
+                    <span class="amenity-tag">+<%= court.amenityNames.length - 3 %> tiện ích</span>
+                  <% } %>
+                </div>
+              <% } %>
+            </div>
+
+            <div class="venue-footer">
+              <div>
+                <span style="font-size:0.76rem;color:var(--slate-500);display:block;">Giá thuê theo giờ</span>
+                <span class="court-price">
+                  <% if (court.min_rate) { %>
+                    <%= Number(court.min_rate).toLocaleString('vi-VN') %>đ
+                    <% if (court.max_rate && Number(court.max_rate) !== Number(court.min_rate)) { %>
+                      – <%= Number(court.max_rate).toLocaleString('vi-VN') %>đ
+                    <% } %>
+                  <% } else { %>
+                    Liên hệ
+                  <% } %>
+                </span>
+              </div>
+              <a href="/san/<%= court.id %>" class="btn btn-primary btn-sm">
+                Xem lịch &amp; Chi tiết
+              </a>
+            </div>
+          </article>
+        <% }); %>
+      <% } else { %>
+        <div class="card">
+          <p>Hiện chưa có sân thể thao nào đang mở.</p>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Active Facilities -->
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Các cụm sân &amp; Cơ sở thể thao</h2>
+        <p class="section-subtitle">Hệ thống cơ sở đạt chuẩn tại Hải Châu, Thanh Khê và Sơn Trà</p>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      <% if (facilities && facilities.length > 0) { %>
+        <% facilities.forEach(function(fac) { %>
+          <div class="court-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;">
+                <span class="badge badge-green"><%= fac.district_label || fac.ward_name %></span>
+                <span class="badge badge-lime"><%= fac.court_count %> sân tiêu chuẩn</span>
+              </div>
+              <h3 style="font-size:1.18rem;font-weight:800;color:var(--slate-900);margin-bottom:0.4rem;">
+                <%= fac.name %>
+              </h3>
+              <p style="font-size:0.88rem;color:var(--slate-600);margin-bottom:0.35rem;">
+                📍 <%= fac.address %>
+              </p>
+              <% if (fac.contact_phone) { %>
+                <p style="font-size:0.86rem;color:var(--slate-500);">
+                  📞 Hotline cơ sở: <strong><%= fac.contact_phone %></strong>
+                </p>
+              <% } %>
+            </div>
+            <div style="margin-top:1rem;padding-top:0.85rem;border-top:1px solid var(--slate-100);display:flex;justify-content:flex-end;">
+              <a href="/san?facilityId=<%= fac.id %>" class="btn btn-outline btn-sm">
+                Xem các sân tại cơ sở này →
+              </a>
+            </div>
+          </div>
+        <% }); %>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

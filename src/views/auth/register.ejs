@@ -1,0 +1,169 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../partials/flash') %>
+
+    <div class="auth-wrapper">
+      <div class="auth-banner">
+        <div>
+          <span class="hero-tag">N01SPORT · Đà Nẵng</span>
+          <h2>Gia nhập cộng đồng thể thao năng động tại Đà Nẵng</h2>
+          <p>
+            Tạo tài khoản N01SPORT ngay hôm nay để đặt sân cầu lông, bóng đá, pickleball và theo dõi lịch đặt tại Hải Châu, Thanh Khê, Sơn Trà.
+          </p>
+
+          <ul class="auth-highlights">
+            <li>
+              <span class="check-dot">✓</span>
+              <span>Tìm kiếm và xem lịch trống các cụm sân theo thời gian thực</span>
+            </li>
+            <li>
+              <span class="check-dot">✓</span>
+              <span>Giữ chỗ sân 15 phút và thanh toán QR tiện lợi, nhanh chóng</span>
+            </li>
+            <li>
+              <span class="check-dot">✓</span>
+              <span>Tích điểm thành viên và nhận ưu đãi giảm giá tại các cơ sở</span>
+            </li>
+          </ul>
+        </div>
+
+        <div style="font-size:0.85rem;color:var(--green-200);margin-top:2rem;">
+          Đã có tài khoản? <a href="/dang-nhap" style="color:#fff;font-weight:700;text-decoration:underline;">Đăng nhập ngay →</a>
+        </div>
+      </div>
+
+      <div class="auth-form-panel">
+        <div class="auth-form-header">
+          <h1>Đăng ký tài khoản</h1>
+          <p>Điền thông tin bên dưới để bắt đầu đặt sân trên N01SPORT.</p>
+        </div>
+
+        <% if (errors && (errors.general || errors.contact)) { %>
+          <div class="alert alert-error">
+            <span><%= errors.general || errors.contact %></span>
+          </div>
+        <% } %>
+
+        <a href="/auth/google" class="btn btn-google btn-block">
+          <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span>Đăng ký nhanh bằng Google</span>
+        </a>
+
+        <div class="auth-divider">Hoặc điền biểu mẫu đăng ký</div>
+
+        <form action="/dang-ky" method="POST" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+          <div class="form-group">
+            <label class="form-label" for="full_name">Họ và tên <span class="required">*</span></label>
+            <input
+              type="text"
+              id="full_name"
+              name="full_name"
+              class="form-control <%= errors && errors.full_name ? 'is-invalid' : '' %>"
+              placeholder="Ví dụ: Nguyễn Văn An"
+              value="<%= formData && formData.full_name ? formData.full_name : '' %>"
+              required
+            />
+            <% if (errors && errors.full_name) { %>
+              <div class="field-error"><%= errors.full_name %></div>
+            <% } %>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="email">Địa chỉ Email</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                class="form-control <%= errors && errors.email ? 'is-invalid' : '' %>"
+                placeholder="name@example.com"
+                value="<%= formData && formData.email ? formData.email : '' %>"
+              />
+              <% if (errors && errors.email) { %>
+                <div class="field-error"><%= errors.email %></div>
+              <% } %>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="phone">Số điện thoại</label>
+              <input
+                type="tel"
+                id="phone"
+                name="phone"
+                class="form-control <%= errors && errors.phone ? 'is-invalid' : '' %>"
+                placeholder="0905123456"
+                value="<%= formData && formData.phone ? formData.phone : '' %>"
+              />
+              <% if (errors && errors.phone) { %>
+                <div class="field-error"><%= errors.phone %></div>
+              <% } %>
+            </div>
+          </div>
+          <div class="form-hint" style="margin-top:-0.65rem;margin-bottom:1.1rem;">
+            * Vui lòng nhập Email hoặc Số điện thoại để dùng đăng nhập và nhận thông báo đặt sân.
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="reg_password">Mật khẩu <span class="required">*</span></label>
+              <div class="password-input-wrap">
+                <input
+                  type="password"
+                  id="reg_password"
+                  name="password"
+                  class="form-control <%= errors && errors.password ? 'is-invalid' : '' %>"
+                  placeholder="Tối thiểu 6 ký tự"
+                  required
+                />
+                <button type="button" class="password-toggle-btn" data-toggle-password="reg_password">Hiện</button>
+              </div>
+              <% if (errors && errors.password) { %>
+                <div class="field-error"><%= errors.password %></div>
+              <% } %>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="reg_password_confirm">Xác nhận mật khẩu <span class="required">*</span></label>
+              <div class="password-input-wrap">
+                <input
+                  type="password"
+                  id="reg_password_confirm"
+                  name="password_confirm"
+                  class="form-control <%= errors && errors.password_confirm ? 'is-invalid' : '' %>"
+                  placeholder="Nhập lại mật khẩu"
+                  required
+                />
+                <button type="button" class="password-toggle-btn" data-toggle-password="reg_password_confirm">Hiện</button>
+              </div>
+              <% if (errors && errors.password_confirm) { %>
+                <div class="field-error"><%= errors.password_confirm %></div>
+              <% } %>
+            </div>
+          </div>
+
+          <div style="margin-top:0.75rem;">
+            <button type="submit" class="btn btn-primary btn-block">
+              Đăng ký tài khoản
+            </button>
+          </div>
+
+          <p style="text-align:center;margin-top:1.15rem;font-size:0.9rem;color:var(--slate-600);">
+            Bạn đã có tài khoản? <a href="/dang-nhap" style="font-weight:700;">Đăng nhập tại đây</a>
+          </p>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

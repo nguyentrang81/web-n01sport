@@ -1,0 +1,184 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../../partials/flash') %>
+    <%- include('../../partials/sidebar') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Chủ hệ thống · Thiết lập biểu giá</span>
+        <h1 class="section-title">Tạo bảng giá sân theo khung giờ</h1>
+        <p class="section-subtitle">
+          Thiết lập mức giá thuê mỗi giờ cho sân thể thao. Bảng giá do Chủ hệ thống tạo sẽ được phê duyệt và có hiệu lực ngay từ ngày áp dụng.
+        </p>
+      </div>
+      <a href="/quan-ly/bang-gia" class="btn btn-outline">← Xem bảng giá hiện hành</a>
+    </div>
+
+    <div class="card" style="max-width:860px;margin:0 auto;">
+      <div class="card-header">
+        <h2 class="card-title">Thông tin khung giá mới</h2>
+        <span class="badge badge-green">Tự động phê duyệt</span>
+      </div>
+
+      <% if (errors && errors.general) { %>
+        <div class="alert alert-error">
+          <span><%= errors.general %></span>
+        </div>
+      <% } %>
+
+      <form action="/chu-he-thong/bang-gia" method="POST" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+        <div class="form-group">
+          <label class="form-label" for="court_id">Chọn sân thể thao áp dụng <span class="required">*</span></label>
+          <select
+            id="court_id"
+            name="court_id"
+            class="form-control <%= errors && errors.court_id ? 'is-invalid' : '' %>"
+            required
+          >
+            <option value="">-- Chọn sân thể thao --</option>
+            <% courts.forEach(function(c) { %>
+              <option value="<%= c.id %>" <%= String(formData.court_id) === String(c.id) ? 'selected' : '' %>>
+                [<%= c.code %>] <%= c.name %> — <%= c.facility_name %> (<%= c.sport_name %>)
+              </option>
+            <% }); %>
+          </select>
+          <% if (errors && errors.court_id) { %>
+            <div class="field-error"><%= errors.court_id %></div>
+          <% } %>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Chọn các thứ trong tuần áp dụng <span class="required">*</span></label>
+          <div class="checkbox-pills">
+            <% Object.keys(weekdayLabels).forEach(function(wd) { %>
+              <label class="checkbox-pill">
+                <input
+                  type="checkbox"
+                  name="weekdays"
+                  value="<%= wd %>"
+                  <%= Array.isArray(formData.weekdays) && formData.weekdays.includes(Number(wd)) ? 'checked' : '' %>
+                />
+                <span><%= weekdayLabels[wd] %></span>
+              </label>
+            <% }); %>
+          </div>
+          <% if (errors && errors.weekdays) { %>
+            <div class="field-error"><%= errors.weekdays %></div>
+          <% } %>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="starts_time">Giờ bắt đầu khung giá <span class="required">*</span></label>
+            <input
+              type="time"
+              id="starts_time"
+              name="starts_time"
+              class="form-control <%= errors && errors.starts_time ? 'is-invalid' : '' %>"
+              value="<%= formData.starts_time %>"
+              required
+            />
+            <% if (errors && errors.starts_time) { %>
+              <div class="field-error"><%= errors.starts_time %></div>
+            <% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="ends_time">Giờ kết thúc khung giá <span class="required">*</span></label>
+            <input
+              type="time"
+              id="ends_time"
+              name="ends_time"
+              class="form-control <%= errors && errors.ends_time ? 'is-invalid' : '' %>"
+              value="<%= formData.ends_time %>"
+              required
+            />
+            <% if (errors && errors.ends_time) { %>
+              <div class="field-error"><%= errors.ends_time %></div>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="hourly_rate">Đơn giá mỗi giờ (VNĐ) <span class="required">*</span></label>
+            <input
+              type="number"
+              id="hourly_rate"
+              name="hourly_rate"
+              min="1000"
+              step="1000"
+              class="form-control <%= errors && errors.hourly_rate ? 'is-invalid' : '' %>"
+              placeholder="Ví dụ: 120000"
+              value="<%= formData.hourly_rate %>"
+              required
+            />
+            <div class="form-hint">Nhập số nguyên theo đồng Việt Nam (ví dụ: 90000 hoặc 130000).</div>
+            <% if (errors && errors.hourly_rate) { %>
+              <div class="field-error"><%= errors.hourly_rate %></div>
+            <% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="decision_note">Ghi chú khung giá</label>
+            <input
+              type="text"
+              id="decision_note"
+              name="decision_note"
+              class="form-control"
+              placeholder="Ví dụ: Khung giờ vàng buổi tối / Khung giờ ưu đãi sáng"
+              value="<%= formData.decision_note %>"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="valid_from">Ngày bắt đầu có hiệu lực <span class="required">*</span></label>
+            <input
+              type="date"
+              id="valid_from"
+              name="valid_from"
+              class="form-control <%= errors && errors.valid_from ? 'is-invalid' : '' %>"
+              value="<%= formData.valid_from %>"
+              required
+            />
+            <div class="form-hint">Nếu trùng khung giờ với phiên bản giá cũ có ngày bắt đầu nhỏ hơn, hệ thống sẽ tự động đóng phiên bản giá cũ tại ngày này.</div>
+            <% if (errors && errors.valid_from) { %>
+              <div class="field-error"><%= errors.valid_from %></div>
+            <% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="valid_to">Ngày kết thúc hiệu lực (Tùy chọn)</label>
+            <input
+              type="date"
+              id="valid_to"
+              name="valid_to"
+              class="form-control <%= errors && errors.valid_to ? 'is-invalid' : '' %>"
+              value="<%= formData.valid_to %>"
+            />
+            <div class="form-hint">Để trống nếu áp dụng lâu dài cho đến khi có bảng giá thay thế.</div>
+            <% if (errors && errors.valid_to) { %>
+              <div class="field-error"><%= errors.valid_to %></div>
+            <% } %>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:0.75rem;margin-top:1rem;">
+          <a href="/quan-ly/bang-gia" class="btn btn-outline">Hủy</a>
+          <button type="submit" class="btn btn-primary">
+            Lưu &amp; Ban hành bảng giá
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

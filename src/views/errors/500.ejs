@@ -1,0 +1,19 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <div class="card" style="max-width:560px;margin:2rem auto;text-align:center;padding:2.5rem;">
+      <span class="badge badge-slate" style="margin-bottom:0.75rem;">HTTP 500 · Server Error</span>
+      <h1 style="font-size:1.6rem;font-weight:800;margin-bottom:0.65rem;color:var(--slate-900);">
+        Đã xảy ra lỗi hệ thống
+      </h1>
+      <p style="color:var(--slate-600);margin-bottom:1.5rem;">
+        <%= typeof message !== 'undefined' ? message : 'Vui lòng thử lại sau.' %>
+      </p>
+      <a href="/" class="btn btn-primary">Quay về Trang chủ</a>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

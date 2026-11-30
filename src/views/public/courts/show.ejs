@@ -1,0 +1,295 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../../partials/flash') %>
+
+    <!-- Breadcrumb & Management Quick Actions -->
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:1.25rem;">
+      <div style="font-size:0.9rem;color:var(--slate-500);font-weight:600;">
+        <a href="/">Trang chủ</a> &nbsp;/&nbsp;
+        <a href="/san">Danh sách sân</a> &nbsp;/&nbsp;
+        <span style="color:var(--slate-800);"><%= court.name %></span>
+      </div>
+
+      <% if (canManageThisCourt) { %>
+        <div style="display:flex;gap:0.5rem;">
+          <a href="/quan-ly/san/<%= court.id %>/sua" class="btn btn-outline btn-sm">
+            ⚙ Chỉnh sửa sân &amp; Giờ mở cửa
+          </a>
+          <a href="/quan-ly/lich-san?courtId=<%= court.id %>" class="btn btn-outline btn-sm">
+            📅 Lịch quản lý tuần
+          </a>
+          <% if (isOwner) { %>
+            <a href="/chu-he-thong/bang-gia/them?courtId=<%= court.id %>" class="btn btn-primary btn-sm">
+              + Cập nhật bảng giá
+            </a>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Top Venue Banner Card (Alobo Style Header) -->
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:1.65rem;">
+      <div style="background:linear-gradient(135deg, var(--green-900) 0%, var(--green-700) 58%, var(--green-500) 100%);color:#fff;padding:2.25rem;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:1.25rem;">
+          <div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+              <span class="venue-sport-pill"><%= court.sport_name %></span>
+              <span class="venue-status-pill">● Đang mở cửa đón khách</span>
+              <span class="venue-status-pill" style="color:#fff;">Mã sân: <%= court.code %></span>
+            </div>
+            <h1 style="font-size:clamp(1.55rem, 2.5vw, 2.15rem);font-weight:800;margin-bottom:0.45rem;">
+              <%= court.name %>
+            </h1>
+            <p style="color:var(--green-100);font-size:0.98rem;">
+              🏟 <strong><%= court.facility_name %></strong> — <%= court.facility_address || court.ward_name %>
+            </p>
+            <% if (court.contact_phone) { %>
+              <p style="color:var(--green-100);font-size:0.92rem;margin-top:0.25rem;">
+                📞 Hotline đặt sân &amp; hỗ trợ tại cơ sở: <strong><%= court.contact_phone %></strong>
+              </p>
+            <% } %>
+          </div>
+
+          <div style="background:rgba(255,255,255,0.14);backdrop-filter:blur(10px);padding:1.15rem 1.4rem;border-radius:16px;border:1px solid rgba(255,255,255,0.28);min-width:230px;">
+            <div style="font-size:0.8rem;color:var(--green-100);text-transform:uppercase;letter-spacing:0.04em;font-weight:700;">
+              Đơn giá thuê sân
+            </div>
+            <div style="font-size:1.55rem;font-weight:900;color:var(--lime-400);margin:0.2rem 0 0.65rem;">
+              <% if (court.min_rate) { %>
+                <%= Number(court.min_rate).toLocaleString('vi-VN') %>đ
+                <% if (court.max_rate && Number(court.max_rate) !== Number(court.min_rate)) { %>
+                  – <%= Number(court.max_rate).toLocaleString('vi-VN') %>đ
+                <% } %>
+                <span style="font-size:0.85rem;font-weight:600;color:#fff;">/giờ</span>
+              <% } else { %>
+                Liên hệ
+              <% } %>
+            </div>
+            <a href="#lich-trong-ngay" class="btn btn-hero-light btn-sm btn-block">
+              Xem khung giờ trống ↓
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Description & Amenities Bar -->
+      <div style="padding:1.35rem 2.25rem;background:#fff;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;">
+        <div style="max-width:680px;">
+          <strong style="color:var(--slate-900);display:block;margin-bottom:0.2rem;">Thông số &amp; Chất lượng mặt sân</strong>
+          <p style="color:var(--slate-600);font-size:0.92rem;">
+            <%= court.description || 'Mặt sân tiêu chuẩn thi đấu, hệ thống chiếu sáng LED chống chói, khu vực nghỉ ngơi thoáng mát.' %>
+          </p>
+        </div>
+
+        <div class="amenity-tags">
+          <% if (court.amenities && court.amenities.length > 0) { %>
+            <% court.amenities.forEach(function(am) { %>
+              <span class="amenity-tag" style="font-size:0.82rem;padding:0.35rem 0.75rem;">✓ <%= am.name %></span>
+            <% }); %>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main 2-Column Content: Visual Slot Matrix (Alobo Style) + Pricing & Hours -->
+    <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:1.5rem;align-items:start;" id="lich-trong-ngay">
+      <!-- Left Column: Visual Daily Time Slot Availability (Alobo style) -->
+      <div class="card">
+        <div class="card-header" style="flex-wrap:wrap;gap:0.75rem;">
+          <div>
+            <span class="badge badge-green" style="margin-bottom:0.25rem;"><%= dailySchedule.weekdayLabel %> (<%= selectedDate %>)</span>
+            <h2 class="card-title">Trạng thái khung giờ sân theo ngày</h2>
+            <p style="font-size:0.86rem;color:var(--slate-500);">
+              Bảng trạng thái trực quan từng ca 60 phút từ 05:00 đến 23:00
+            </p>
+          </div>
+
+          <form action="/san/<%= court.id %>" method="GET" style="display:flex;align-items:center;gap:0.5rem;">
+            <input
+              type="date"
+              name="ngay"
+              class="form-control"
+              value="<%= selectedDate %>"
+              onchange="this.form.submit()"
+              style="padding:0.45rem 0.75rem;font-size:0.88rem;"
+            />
+            <button type="submit" class="btn btn-primary btn-sm">Xem ngày</button>
+          </form>
+        </div>
+
+        <!-- Legend -->
+        <div class="slot-legend" style="margin-bottom:0.75rem;">
+          <span class="legend-item">
+            <span class="legend-dot" style="background:var(--green-100);border:1.5px solid var(--green-500);"></span>
+            <span>Còn trống</span>
+          </span>
+          <span class="legend-item">
+            <span class="legend-dot" style="background:#f1f5f9;border:1.5px solid #cbd5e1;"></span>
+            <span>Đã có người đặt</span>
+          </span>
+          <span class="legend-item">
+            <span class="legend-dot" style="background:var(--red-50);border:1.5px solid #fca5a5;"></span>
+            <span>Tạm đóng / Bảo trì</span>
+          </span>
+        </div>
+
+        <!-- Visual Slot Grid -->
+        <div class="slots-matrix">
+          <% dailySchedule.slots.forEach(function(slot) { %>
+            <%
+              let tileClass = 'slot-available';
+              if (slot.state === 'BOOKED') tileClass = 'slot-booked';
+              else if (slot.state === 'BLOCKED') tileClass = 'slot-blocked';
+              else if (slot.state === 'CLOSED') tileClass = 'slot-closed';
+            %>
+            <div class="time-slot-tile <%= tileClass %>">
+              <div style="font-weight:800;font-size:0.92rem;color:var(--slate-900);">
+                <%= slot.label %>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;">
+                <% if (slot.state === 'AVAILABLE') { %>
+                  <span style="color:var(--green-700);font-weight:700;">● Còn trống</span>
+                <% } else if (slot.state === 'BOOKED') { %>
+                  <span>Đã đặt</span>
+                <% } else if (slot.state === 'BLOCKED') { %>
+                  <span>Bảo trì</span>
+                <% } else { %>
+                  <span>Đóng cửa</span>
+                <% } %>
+              </div>
+              <div style="font-size:0.82rem;font-weight:700;color:var(--green-800);margin-top:0.15rem;">
+                <%= slot.rate ? Number(slot.rate).toLocaleString('vi-VN') + ' đ/h' : '—' %>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+
+      <!-- Right Column: Pricing Table & Weekly Opening Hours -->
+      <div style="display:grid;gap:1.35rem;">
+        <!-- Pricing Table for Selected Day -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Biểu giá áp dụng (<%= dailySchedule.weekdayLabel %>)</h3>
+              <p style="font-size:0.84rem;color:var(--slate-500);">Đơn giá thuê sân theo từng khung giờ trong ngày</p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Khung giờ</th>
+                  <th>Đơn giá / giờ</th>
+                  <th>Ghi chú</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (dailySchedule.prices && dailySchedule.prices.length > 0) { %>
+                  <% dailySchedule.prices.forEach(function(pr) { %>
+                    <tr>
+                      <td>
+                        <strong><%= String(pr.starts_time).slice(0, 5) %> – <%= String(pr.ends_time).slice(0, 5) %></strong>
+                      </td>
+                      <td>
+                        <span class="court-price" style="font-size:1rem;">
+                          <%= Number(pr.hourly_rate).toLocaleString('vi-VN') %> đ/giờ
+                        </span>
+                      </td>
+                      <td style="font-size:0.84rem;color:var(--slate-600);">
+                        <%= pr.decision_note || 'Khung giờ tiêu chuẩn' %>
+                      </td>
+                    </tr>
+                  <% }); %>
+                <% } else { %>
+                  <tr>
+                    <td colspan="3" style="text-align:center;color:var(--slate-500);">
+                      Chưa có biểu giá cho ngày này.
+                    </td>
+                  </tr>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Weekly Opening Hours -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Lịch mở cửa trong tuần</h3>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Thứ</th>
+                  <th>Giờ mở cửa</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (court.hours && court.hours.length > 0) { %>
+                  <% court.hours.forEach(function(h) { %>
+                    <tr>
+                      <td><strong><%= weekdayLabels[h.weekday] || ('Thứ ' + h.weekday) %></strong></td>
+                      <td>
+                        <span class="badge badge-green">
+                          <%= String(h.opens_at).slice(0, 5) %> – <%= String(h.closes_at).slice(0, 5) %>
+                        </span>
+                      </td>
+                    </tr>
+                  <% }); %>
+                <% } else { %>
+                  <tr>
+                    <td colspan="2" style="text-align:center;color:var(--slate-500);">05:30 – 23:00 hàng ngày</td>
+                  </tr>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sibling Courts at the Same Facility -->
+    <% if (siblingCourts && siblingCourts.length > 0) { %>
+      <div class="section-header" style="margin-top:2.25rem;">
+        <div>
+          <h2 class="section-title">Các sân khác cùng thuộc <%= court.facility_name %></h2>
+          <p class="section-subtitle">Xem thêm các sân bên cạnh tại cùng cơ sở</p>
+        </div>
+      </div>
+
+      <div class="cards-grid">
+        <% siblingCourts.forEach(function(sc) { %>
+          <div class="court-card">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+                <span class="badge badge-green"><%= sc.sport_name %></span>
+                <span class="badge badge-lime">Mã: <%= sc.code %></span>
+              </div>
+              <h3 style="font-size:1.12rem;font-weight:800;margin-bottom:0.35rem;">
+                <a href="/san/<%= sc.id %>" style="color:var(--slate-900);"><%= sc.name %></a>
+              </h3>
+              <p style="font-size:0.86rem;color:var(--slate-500);margin-bottom:0.85rem;">
+                <%= sc.description || '' %>
+              </p>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-top:0.75rem;border-top:1px solid var(--slate-100);">
+              <span class="court-price" style="font-size:1rem;">
+                <%= sc.min_rate ? Number(sc.min_rate).toLocaleString('vi-VN') + ' đ/giờ' : 'Liên hệ' %>
+              </span>
+              <a href="/san/<%= sc.id %>" class="btn btn-outline btn-sm">Xem sân này →</a>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

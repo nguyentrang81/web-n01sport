@@ -1,0 +1,117 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../partials/flash') %>
+    <%- include('../partials/sidebar') %>
+
+    <div class="section-header" style="margin-bottom:1.4rem;">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">
+          <%= isOwner ? 'Chủ hệ thống · Toàn bộ cơ sở' : 'Quản lý cơ sở được phân công' %>
+        </span>
+        <h1 class="section-title">Không gian Quản lý Sân &amp; Bảng giá</h1>
+        <p class="section-subtitle">
+          Điều hành danh mục sân thể thao, lịch mở cửa hàng tuần và biểu giá áp dụng tại cơ sở.
+        </p>
+      </div>
+      <div style="display:flex;gap:0.65rem;">
+        <a href="/quan-ly/san/them" class="btn btn-primary">+ Thêm sân mới</a>
+        <% if (isOwner) { %>
+          <a href="/chu-he-thong/bang-gia/them" class="btn btn-outline">Thiết lập bảng giá</a>
+        <% } %>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Cơ sở trong phạm vi</span>
+        <span class="stat-value"><%= facilities.length %></span>
+        <span style="font-size:0.82rem;color:var(--slate-500);">Khu vực trung tâm TP. Đà Nẵng</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Tổng số sân quản lý</span>
+        <span class="stat-value"><%= courts.length %></span>
+        <span style="font-size:0.82rem;color:var(--slate-500);">
+          <%= courts.filter(c => c.status === 'ACTIVE').length %> sân đang hoạt động
+        </span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Khung giá đang hiệu lực</span>
+        <span class="stat-value"><%= activePriceCount %></span>
+        <span style="font-size:0.82rem;color:var(--slate-500);">Đã phê duyệt và áp dụng</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Danh sách sân thể thao trực thuộc</h2>
+        <a href="/quan-ly/san" class="btn btn-outline btn-sm">Xem &amp; lọc chi tiết →</a>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã sân</th>
+              <th>Tên sân</th>
+              <th>Môn thể thao</th>
+              <th>Cơ sở</th>
+              <th>Khung giá hiện hành</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (courts && courts.length > 0) { %>
+              <% courts.forEach(function(court) { %>
+                <tr>
+                  <td><strong><%= court.code %></strong></td>
+                  <td><%= court.name %></td>
+                  <td><span class="badge badge-green"><%= court.sport_name %></span></td>
+                  <td><%= court.facility_name %></td>
+                  <td>
+                    <% if (court.min_rate) { %>
+                      <strong style="color:var(--green-700);">
+                        <%= Number(court.min_rate).toLocaleString('vi-VN') %>đ
+                        <% if (court.max_rate && Number(court.max_rate) !== Number(court.min_rate)) { %>
+                          – <%= Number(court.max_rate).toLocaleString('vi-VN') %>đ/giờ
+                        <% } else { %>
+                          /giờ
+                        <% } %>
+                      </strong>
+                    <% } else { %>
+                      <span style="color:var(--slate-500);">Chưa có giá</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (court.status === 'ACTIVE') { %>
+                      <span class="badge badge-green">Đang mở cửa</span>
+                    <% } else { %>
+                      <span class="badge badge-slate">Ngừng khai thác</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <div style="display:flex;gap:0.4rem;">
+                      <a href="/quan-ly/san/<%= court.id %>/sua" class="btn btn-outline btn-sm">Sửa &amp; Giờ mở</a>
+                      <a href="/quan-ly/lich-san?courtId=<%= court.id %>" class="btn btn-outline btn-sm">Lịch sân</a>
+                    </div>
+                  </td>
+                </tr>
+              <% }); %>
+            <% } else { %>
+              <tr>
+                <td colspan="7" style="text-align:center;color:var(--slate-500);padding:2rem;">
+                  Chưa có sân thể thao nào trong phạm vi quản lý.
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>
