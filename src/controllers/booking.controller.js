@@ -1,0 +1,82 @@
+const bookingModel = require('../models/booking.model');
+const paymentModel = require('../models/payment.model');
+const refundModel = require('../models/refund.model');
+const booking = require('../services/booking.service');
+const availability = require('../services/availability.service');
+const mock = require('../integrations/payments/sandbox.adapter');
+const facility = require('../models/facility.model');
+const { id, dateKey, today, httpError } = require('../utils/booking-time');
+
+async function renderDraft(res, courtId, day, values = {}, quote = null) {
+  const schedule = await availability.daily(courtId, day);
+  return res.render('customer/bookings/create', {
+    pageTitle: 'Đặt sân ' + schedule.court.name, schedule, values, quote, today: today()
+  });
+}
+
+async function showCreate(req, res) {
+  return renderDraft(res, id(req.params.id), req.query.ngay, {
+    start: req.query.bat_dau, end: req.query.ket_thuc, promotionCode: ''
+  });
+}
+
+async function showQuote(req, res) {
+  const { courtId, interval, promotionCode } = booking.input(req.body);
+  const quote = await booking.makeQuote({ courtId, interval, promotionCode });
+  return renderDraft(res, courtId, interval.day, { ...interval, promotionCode }, quote);
+}
+
+async function store(req, res) {
+  const held = await booking.reserve(req.user, booking.input(req.body));
+  req.setFlash('success', held.status === 'CONFIRMED'
+    ? 'Đã xác nhận lịch đặt.'
+    : 'Đã giữ sân 15 phút. Hãy thanh toán trong thời gian giữ chỗ.');
+  return res.redirect(303, '/tai-khoan/lich-dat/' + held.id);
+}
+
+async function list(req, res) {
+  return res.render('customer/bookings/index', {
+    pageTitle: 'Lịch đặt của tôi', bookings: await bookingModel.listOwn(req.user.id)
+  });
+}
+
+async function show(req, res) {
+  const current = await booking.owned(req.user.id, id(req.params.id));
+  const [payments, history, refunds] = await Promise.all([
+    paymentModel.list(current.id), bookingModel.history(current.id), refundModel.listForBooking(current.id)
+  ]);
+  return res.render('customer/bookings/show', {
+    pageTitle: 'Lịch đặt ' + current.code, current, payments, history, refunds, mockEnabled: mock.enabled
+  });
+}
+
+async function cancel(req, res) {
+  const bookingId = id(req.params.id);
+  await booking.cancel(req.user.id, bookingId);
+  req.setFlash('success', 'Đã hủy lịch đặt.');
+  return res.redirect(303, '/tai-khoan/lich-dat/' + bookingId);
+}
+
+async function managementList(req, res) {
+  const owner = facility.hasGlobalOwnerAccess(req.user);
+  const scopes = owner ? null : facility.getManagedFacilityIds(req.user);
+  const day = req.query.ngay ? dateKey(req.query.ngay) : '';
+  return res.render('management/bookings/index', {
+    pageTitle: 'Booking tại cơ sở', bookings: await bookingModel.listManagement(scopes, day), day
+  });
+}
+
+async function saveManagementNote(req, res) {
+  const bookingId = id(req.params.id);
+  const { note, ngay } = req.body;
+  if (typeof note !== 'string' || note.trim().length > 1000) {
+    throw httpError(422, 'Ghi chú phải có tối đa 1.000 ký tự.');
+  }
+  const day = ngay ? dateKey(ngay) : '';
+  const saved = await bookingModel.saveManagementNote(req.user.id, bookingId, note.trim() || null);
+  if (!saved) throw httpError(404, 'Không tìm thấy booking trong phạm vi quản lý.');
+  req.setFlash('success', 'Đã lưu ghi chú booking.');
+  return res.redirect(303, '/quan-ly/lich-dat' + (day ? '?ngay=' + day : ''));
+}
+
+module.exports = { showCreate, showQuote, store, list, show, cancel, managementList, saveManagementNote };

@@ -1,0 +1,59 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+    <div class="section-header">
+      <div><h1 class="section-title">Đặt <%= schedule.court.name %></h1><p><%= schedule.court.facility_name %> · <%= schedule.court.area_name %></p></div>
+      <a class="btn btn-outline" href="/san/<%= schedule.court.id %>?ngay=<%= schedule.day %>">Về chi tiết sân</a>
+    </div>
+    <form class="card tv2-inline" action="/san/<%= schedule.court.id %>/dat-san" method="get">
+      <label>Ngày chơi <input type="date" class="form-control" name="ngay" min="<%= today %>" value="<%= schedule.day %>" required></label>
+      <button class="btn btn-outline">Xem lịch ngày này</button>
+    </form>
+    <% const available = schedule.slots.filter(slot => slot.state === 'AVAILABLE'); %>
+    <% if (available.length) { %>
+      <form class="card tv2-stack" method="post" action="/dat-san">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="court_id" value="<%= schedule.court.id %>">
+        <input type="hidden" name="ngay" value="<%= schedule.day %>">
+        <div class="tv2-inline">
+          <label>Giờ bắt đầu
+            <select class="form-control" name="bat_dau" required>
+              <option value="">Chọn giờ</option>
+              <% available.forEach(slot => { %>
+                <option value="<%= slot.startHm %>" <%= values.start === slot.startHm ? 'selected' : '' %>><%= slot.startHm %></option>
+              <% }); %>
+            </select>
+          </label>
+          <label>Giờ kết thúc
+            <select class="form-control" name="ket_thuc" required>
+              <option value="">Chọn giờ</option>
+              <% available.forEach(slot => { %>
+                <option value="<%= slot.endHm %>" <%= values.end === slot.endHm ? 'selected' : '' %>><%= slot.endHm %></option>
+              <% }); %>
+            </select>
+          </label>
+          <label>Mã khuyến mãi
+            <input class="form-control" name="khuyen_mai" maxlength="40" value="<%= values.promotionCode || '' %>">
+          </label>
+        </div>
+        <p>Chọn các ô 30 phút liền nhau trong ngày <%= schedule.day %>.</p>
+        <% if (quote) { %>
+          <dl class="tv2-details">
+            <dt>Tiền sân</dt><dd><%= money(quote.amount) %></dd>
+            <dt>Giảm giá</dt><dd><%= money(quote.discount) %></dd>
+            <dt>Dự kiến phải trả</dt><dd><strong><%= money(quote.due) %></strong></dd>
+          </dl>
+        <% } %>
+        <div class="tv2-inline">
+          <button formaction="/dat-san/bao-gia" class="btn btn-outline">Tính giá</button>
+          <button class="btn btn-primary">Giữ sân</button>
+        </div>
+      </form>
+    <% } else { %>
+      <div class="card">Không còn khung giờ có thể đặt trong ngày này.</div>
+    <% } %>
+  </div>
+</main>
+<%- include('../../partials/footer') %>

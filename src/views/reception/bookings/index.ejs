@@ -1,0 +1,31 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content"><div class="container tv2-stack">
+  <%- include('../../partials/flash') %>
+  <h1>Lễ tân — tra cứu booking</h1>
+  <p>Cơ sở được phép xem: <%= facilities.map(f=>f.name).join(', ') %></p>
+  <form method="get" action="/le-tan/lich-dat" class="tv2-inline">
+    <label>Mã booking <input class="form-control" name="q" value="<%= code %>" maxlength="32"></label>
+    <label>Ngày chơi <input class="form-control" type="date" name="ngay" value="<%= day %>"></label>
+    <button class="btn btn-primary">Tra cứu</button>
+  </form>
+  <% if(!rows.length){ %><p>Không tìm thấy booking trong phạm vi cơ sở của bạn.</p><% } %>
+  <% rows.forEach(b=>{ const unresolved=Number(b.cancellation_pending)||Number(b.unresolved_incident); %>
+  <article class="card tv2-stack">
+    <h2><a href="/le-tan/lich-dat/<%= b.id %>"><%= b.code %></a></h2>
+    <p><%= b.customer_name %> · <%= b.court_name %> · <%= b.facility_name %></p>
+    <p><%= formatDateTime(b.start_at) %> — <%= formatDateTime(b.end_at) %></p>
+    <p>Trạng thái: <%= bookingLabels[b.status] %> · Tiền trọn khung: <%= money(b.amount_due) %></p>
+    <% if(b.stopped_at){ %><p>Đã dừng sớm lúc <%= formatDateTime(b.stopped_at) %>. Lý do: <%= b.stop_reason %>. Không hoàn tiền, không trả lượt mã.</p><% } %>
+    <% if(unresolved){ %><p>Có sự cố hoặc đề xuất huỷ chưa xử lý. <a href="/quan-ly/su-co">Xử lý sự cố sân</a>.</p><% } %>
+    <% if(!unresolved&&['CONFIRMED','CHECKED_IN'].includes(b.status)&&currentRoles.some(r=>['STAFF','FACILITY_MANAGER'].includes(r))){ %>
+    <form method="post" action="/le-tan/lich-dat/<%= b.id %>/<%= b.status==='CONFIRMED'?'check-in':(+new Date()<+b.end_at?'dung-som':'hoan-tat') %>" class="tv2-inline">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label>Lý do / xác nhận của khách <input class="form-control" name="reason" maxlength="1000" required></label>
+      <button class="btn btn-primary"><%= b.status==='CONFIRMED'?'Xác nhận nhận sân':(+new Date()<+b.end_at?'Khách chủ động dừng sớm — tính trọn khung':'Hoàn tất lượt chơi') %></button>
+    </form>
+    <% } %>
+  </article>
+  <% }); %>
+</div></main>
+<%- include('../../partials/footer') %>

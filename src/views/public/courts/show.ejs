@@ -13,11 +13,12 @@
         <span style="color:var(--slate-800);"><%= court.name %></span>
       </div>
 
-      <% if (canManageThisCourt) { %>
+      <% if (canManageThisCourt || isOwner) { %>
         <div style="display:flex;gap:0.5rem;">
-          <a href="/quan-ly/san/<%= court.id %>/sua" class="btn btn-outline btn-sm">
+          <% if (canManageThisCourt) { %><a href="/quan-ly/san/<%= court.id %>/sua" class="btn btn-outline btn-sm">
             ⚙ Chỉnh sửa sân &amp; Giờ mở cửa
           </a>
+          <% } %>
           <a href="/quan-ly/lich-san?courtId=<%= court.id %>" class="btn btn-outline btn-sm">
             📅 Lịch quản lý tuần
           </a>
@@ -37,7 +38,7 @@
           <div>
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
               <span class="venue-sport-pill"><%= court.sport_name %></span>
-              <span class="venue-status-pill">● Đang mở cửa đón khách</span>
+              <span class="venue-status-pill">● Sân đang hoạt động</span>
               <span class="venue-status-pill" style="color:#fff;">Mã sân: <%= court.code %></span>
             </div>
             <h1 style="font-size:clamp(1.55rem, 2.5vw, 2.15rem);font-weight:800;margin-bottom:0.45rem;">
@@ -68,8 +69,8 @@
                 Liên hệ
               <% } %>
             </div>
-            <a href="#lich-trong-ngay" class="btn btn-hero-light btn-sm btn-block">
-              Xem khung giờ trống ↓
+            <a href="/san/<%= court.id %>/dat-san?ngay=<%= selectedDate %>" class="btn btn-hero-light btn-sm btn-block">
+              Đặt sân
             </a>
           </div>
         </div>
@@ -94,6 +95,12 @@
       </div>
     </div>
 
+    <% if (images.length) { %>
+      <div class="tv2-court-images">
+        <% images.forEach(image => { %><img loading="lazy" src="<%= image.image_url %>" alt="Ảnh sân <%= court.name %>"><% }); %>
+      </div>
+    <% } %>
+
     <!-- Main 2-Column Content: Visual Slot Matrix (Alobo Style) + Pricing & Hours -->
     <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:1.5rem;align-items:start;" id="lich-trong-ngay">
       <!-- Left Column: Visual Daily Time Slot Availability (Alobo style) -->
@@ -103,7 +110,7 @@
             <span class="badge badge-green" style="margin-bottom:0.25rem;"><%= dailySchedule.weekdayLabel %> (<%= selectedDate %>)</span>
             <h2 class="card-title">Trạng thái khung giờ sân theo ngày</h2>
             <p style="font-size:0.86rem;color:var(--slate-500);">
-              Bảng trạng thái trực quan từng ca 60 phút từ 05:00 đến 23:00
+              Khung 30 phút trong khoảng 04:00–22:00
             </p>
           </div>
 
@@ -132,9 +139,11 @@
           </span>
           <span class="legend-item">
             <span class="legend-dot" style="background:var(--red-50);border:1.5px solid #fca5a5;"></span>
-            <span>Tạm đóng / Bảo trì</span>
+            <span>Bảo trì / Cơ sở tạm ngừng</span>
           </span>
         </div>
+
+        <p style="font-size:0.82rem;color:var(--slate-500);margin-bottom:0.75rem;">Ngoài giờ mở cửa: sân không phục vụ theo lịch. Trong giờ mở cửa, sân chặn do sự cố hiển thị Bảo trì.</p>
 
         <!-- Visual Slot Grid -->
         <div class="slots-matrix">
@@ -143,7 +152,7 @@
               let tileClass = 'slot-available';
               if (slot.state === 'BOOKED') tileClass = 'slot-booked';
               else if (slot.state === 'BLOCKED') tileClass = 'slot-blocked';
-              else if (slot.state === 'CLOSED') tileClass = 'slot-closed';
+              else if (slot.state === 'CLOSED' || slot.state === 'PAST' || slot.state === 'UNPRICED') tileClass = 'slot-closed';
             %>
             <div class="time-slot-tile <%= tileClass %>">
               <div style="font-weight:800;font-size:0.92rem;color:var(--slate-900);">
@@ -151,17 +160,13 @@
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;">
                 <% if (slot.state === 'AVAILABLE') { %>
-                  <span style="color:var(--green-700);font-weight:700;">● Còn trống</span>
-                <% } else if (slot.state === 'BOOKED') { %>
-                  <span>Đã đặt</span>
-                <% } else if (slot.state === 'BLOCKED') { %>
-                  <span>Bảo trì</span>
+                  <a href="/san/<%= court.id %>/dat-san?ngay=<%= selectedDate %>&amp;bat_dau=<%= slot.startHm %>&amp;ket_thuc=<%= slot.endHm %>">Chọn khung</a>
                 <% } else { %>
-                  <span>Đóng cửa</span>
+                  <span><%= slot.stateLabel %></span>
                 <% } %>
               </div>
               <div style="font-size:0.82rem;font-weight:700;color:var(--green-800);margin-top:0.15rem;">
-                <%= slot.rate ? Number(slot.rate).toLocaleString('vi-VN') + ' đ/h' : '—' %>
+                <%= slot.amount !== null && slot.state === 'AVAILABLE' ? money(slot.amount) : '—' %>
               </div>
             </div>
           <% }); %>
@@ -245,7 +250,7 @@
                   <% }); %>
                 <% } else { %>
                   <tr>
-                    <td colspan="2" style="text-align:center;color:var(--slate-500);">05:30 – 23:00 hàng ngày</td>
+                    <td colspan="2" style="text-align:center;color:var(--slate-500);">04:00 – 22:00 hàng ngày</td>
                   </tr>
                 <% } %>
               </tbody>

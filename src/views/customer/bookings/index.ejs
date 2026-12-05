@@ -1,0 +1,22 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+    <div class="section-header"><h1 class="section-title">Lịch đặt của tôi</h1><a class="btn btn-primary" href="/san">Tìm sân</a></div>
+    <div class="card table-wrap">
+      <% if (!bookings.length) { %><p>Bạn chưa có lịch đặt sân.</p><% } else { %>
+        <table class="data-table">
+          <thead><tr><th>Sân</th><th>Giờ bắt đầu</th><th>Số tiền</th><th>Trạng thái</th><th>Mã đặt</th></tr></thead>
+          <tbody>
+            <% bookings.forEach(item => { %>
+              <tr><td><%= item.court_name %></td><td><%= formatDateTime(item.start_at) %></td><td><%= money(item.amount_due) %></td>
+                <td><%= bookingLabels[item.status] %></td><td><a href="/tai-khoan/lich-dat/<%= item.id %>"><%= item.code %></a></td></tr>
+            <% }); %>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
+  </div>
+</main>
+<%- include('../../partials/footer') %>

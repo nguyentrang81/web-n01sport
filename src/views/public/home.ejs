@@ -12,7 +12,7 @@
         Tìm &amp; Đặt sân Cầu lông, Pickleball, Bóng đá tại Đà Nẵng
       </h1>
       <p class="hero-desc">
-        Xem trực quan khung giờ trống theo thời gian thực, bảng giá minh bạch theo giờ và giữ chỗ nhanh chóng tại Hải Châu, Thanh Khê, Sơn Trà.
+        Xem trực quan khung giờ trống theo thời gian thực, bảng giá minh bạch theo giờ và giữ chỗ nhanh chóng theo phường tại Đà Nẵng.
       </p>
 
       <form action="/san" method="GET" class="quick-search-bar">
@@ -37,9 +37,9 @@
         <div>
           <select name="khuVuc" class="form-control">
             <option value="">Tất cả khu vực Đà Nẵng</option>
-            <option value="Hải Châu">Quận Hải Châu</option>
-            <option value="Thanh Khê">Quận Thanh Khê</option>
-            <option value="Sơn Trà">Quận Sơn Trà</option>
+            <% areas.forEach(area => { %>
+              <option value="<%= area.code %>"><%= area.name %></option>
+            <% }); %>
           </select>
         </div>
         <div>
@@ -59,9 +59,9 @@
             <%= sp.name %>
           </a>
         <% }); %>
-        <a href="/san?khuVuc=Hải+Châu" class="sport-chip">📍 Hải Châu</a>
-        <a href="/san?khuVuc=Thanh+Khê" class="sport-chip">📍 Thanh Khê</a>
-        <a href="/san?khuVuc=Sơn+Trà" class="sport-chip">📍 Sơn Trà</a>
+        <% areas.filter(area => ['HOA_CUONG','THANH_KHE','AN_HAI'].includes(area.code)).forEach(area => { %>
+          <a href="/san?khuVuc=<%= area.code %>" class="sport-chip"><%= area.name %></a>
+        <% }); %>
       </div>
     <% } %>
 
@@ -91,7 +91,7 @@
               </div>
               <div class="venue-cover-bottom">
                 <div style="font-size:0.8rem;opacity:0.9;font-weight:600;">
-                  <%= court.district_label ? 'Quận ' + court.district_label : court.ward_name %>
+                  <%= court.ward_name %>
                 </div>
                 <div style="font-size:1.05rem;font-weight:800;">
                   <%= court.facility_name %>
@@ -106,7 +106,7 @@
 
               <div class="venue-meta">
                 <div>📍 <%= court.facility_address || (court.facility_name + ' · ' + court.ward_name) %></div>
-                <div>🕒 Giờ mở cửa: <strong><%= court.open_hours_label || '05:30 - 23:00' %></strong></div>
+                <div>🕒 Giờ mở cửa: <strong><%= court.open_hours_label || 'Chưa cấu hình' %></strong></div>
               </div>
 
               <% if (court.amenityNames && court.amenityNames.length > 0) { %>
@@ -152,7 +152,7 @@
     <div class="section-header">
       <div>
         <h2 class="section-title">Các cụm sân &amp; Cơ sở thể thao</h2>
-        <p class="section-subtitle">Hệ thống cơ sở đạt chuẩn tại Hải Châu, Thanh Khê và Sơn Trà</p>
+        <p class="section-subtitle">Các cơ sở đang hoạt động trong danh mục</p>
       </div>
     </div>
 
@@ -162,7 +162,7 @@
           <div class="court-card">
             <div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;">
-                <span class="badge badge-green"><%= fac.district_label || fac.ward_name %></span>
+                <span class="badge badge-green"><%= fac.ward_name %></span>
                 <span class="badge badge-lime"><%= fac.court_count %> sân tiêu chuẩn</span>
               </div>
               <h3 style="font-size:1.18rem;font-weight:800;color:var(--slate-900);margin-bottom:0.4rem;">

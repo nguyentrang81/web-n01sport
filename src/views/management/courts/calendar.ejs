@@ -11,7 +11,7 @@
         <span class="badge badge-green" style="margin-bottom:0.35rem;">Lịch vận hành sân trực quan</span>
         <h1 class="section-title">Lịch hoạt động &amp; Tình trạng sân theo tuần</h1>
         <p class="section-subtitle">
-          Bảng thời khóa biểu trực quan 7 ngày × 18 ca trong ngày (05:00 – 23:00), đối chiếu giờ mở cửa, đơn giá và các lượt đặt sân.
+          Lịch tuần theo khung 30 phút trong khoảng 04:00–22:00. Giờ mở cửa và mức giá lấy từ cấu hình đang áp dụng.
         </p>
       </div>
       <% if (selectedCourt) { %>
@@ -152,10 +152,10 @@
             </tr>
           </thead>
           <tbody>
-            <% for (let h = 5; h < 23; h++) { %>
+            <% for (let minute = 4 * 60; minute < 22 * 60; minute += 30) { %>
               <%
-                const startHm = String(h).padStart(2, '0') + ':00';
-                const endHm = String(h + 1).padStart(2, '0') + ':00';
+                const startHm = clock(minute * 60);
+                const endHm = clock((minute + 30) * 60);
                 const startHms = startHm + ':00';
                 const endHms = endHm + ':00';
               %>
@@ -165,29 +165,32 @@
                 </td>
                 <% weekRange.days.forEach(function(day) { %>
                   <%
-                    const dayHours = (calendarData.hours || []).filter(hr => Number(hr.weekday) === Number(day.weekday));
+                    const appliesOn = row => (row.weekday === null || Number(row.weekday) === Number(day.weekday))
+                      && row.valid_from_str <= day.date && (!row.valid_to_str || day.date < row.valid_to_str);
+                    const slotStart = localInstant(day.date, startHm);
+                    const slotEnd = localInstant(day.date, endHm);
+                    const dayHours = (calendarData.hours || []).filter(appliesOn);
                     const isOpen = dayHours.some(hr => String(hr.opens_at) <= startHms && endHms <= String(hr.closes_at));
 
-                    const dayPrices = (calendarData.prices || []).filter(pr => Number(pr.weekday) === Number(day.weekday));
+                    const dayPrices = (calendarData.prices || []).filter(appliesOn);
                     const matchedPrice = dayPrices.find(pr => String(pr.starts_time) <= startHms && startHms < String(pr.ends_time));
                     const rateNum = matchedPrice ? Number(matchedPrice.hourly_rate) : null;
 
                     const booking = (calendarData.bookings || []).find(
-                      b => b.local_date === day.date && b.start_local_time < endHm && startHm < b.end_local_time
+                      b => b.start_at < slotEnd && slotStart < b.end_at
                     );
                     const block = (calendarData.blocks || []).find(
-                      bl => bl.local_date === day.date && bl.start_local_time < endHm && startHm < bl.end_local_time
+                      bl => bl.starts_at < slotEnd && slotStart < bl.effective_end_at
                     );
                   %>
                   <td>
                     <% if (!isOpen) { %>
                       <div class="tt-cell tt-closed">
-                        <span style="font-size:0.74rem;">Đóng cửa</span>
+                        <span style="font-size:0.74rem;">Ngoài giờ mở cửa</span>
                       </div>
                     <% } else if (block) { %>
                       <div class="tt-cell tt-blocked" title="<%= block.reason %>">
-                        <span>Bảo trì</span>
-                        <span style="font-size:0.72rem;font-weight:500;"><%= block.start_local_time %>-<%= block.end_local_time %></span>
+                        <span><%= block.incident_id ? 'Bảo trì' : 'Bảo trì / Chặn theo lịch' %></span>
                       </div>
                     <% } else if (booking) { %>
                       <div class="tt-cell tt-booked" title="Mã đơn: <%= booking.code %> - KH: <%= booking.customer_name %>">
@@ -195,7 +198,7 @@
                         <span style="font-size:0.72rem;font-weight:600;"><%= booking.code %></span>
                       </div>
                     <% } else { %>
-                      <div class="tt-cell <%= h >= 17 ? 'tt-peak' : 'tt-available' %>">
+                      <div class="tt-cell <%= minute >= 17 * 60 ? 'tt-peak' : 'tt-available' %>">
                         <span style="font-weight:800;">
                           <%= rateNum ? (rateNum / 1000) + 'k' : 'Trống' %>
                         </span>
@@ -244,22 +247,22 @@
             <div class="form-group">
               <label class="form-label" for="cal_opens_at">Giờ mở cửa</label>
               <input
-                type="time"
+                type="time" min="04:00" max="22:00" step="1800"
                 id="cal_opens_at"
                 name="opens_at"
                 class="form-control"
-                value="<%= calendarData.hours && calendarData.hours[0] ? String(calendarData.hours[0].opens_at).slice(0,5) : '05:30' %>"
+                value="<%= calendarData.hours && calendarData.hours[0] ? String(calendarData.hours[0].opens_at).slice(0,5) : '04:00' %>"
                 required
               />
             </div>
             <div class="form-group">
               <label class="form-label" for="cal_closes_at">Giờ đóng cửa</label>
               <input
-                type="time"
+                type="time" min="04:00" max="22:00" step="1800"
                 id="cal_closes_at"
                 name="closes_at"
                 class="form-control"
-                value="<%= calendarData.hours && calendarData.hours[0] ? String(calendarData.hours[0].closes_at).slice(0,5) : '23:00' %>"
+                value="<%= calendarData.hours && calendarData.hours[0] ? String(calendarData.hours[0].closes_at).slice(0,5) : '22:00' %>"
                 required
               />
             </div>
