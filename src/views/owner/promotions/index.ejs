@@ -1,0 +1,30 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content"><div class="container tv2-stack">
+  <%- include('../../partials/flash') %>
+  <h1>Duyệt khuyến mãi</h1>
+  <p>Mã chỉ áp dụng khi chương trình được bật, phiên bản đã duyệt, còn thời hạn và còn lượt sử dụng.</p>
+  <% if(!versions.length){ %><p>Chưa có khuyến mãi.</p><% } %>
+  <% versions.forEach(v=>{ %>
+  <article class="card tv2-stack">
+    <h2><%= v.code %> — <%= v.name %></h2>
+    <p><%= v.facility_name || 'Toàn hệ thống' %> · <%= ({PENDING:'Chờ duyệt',APPROVED:'Đã duyệt',REJECTED:'Đã từ chối'})[v.approval] %> · Chương trình <%= v.is_enabled?'đang bật':'đang tắt' %></p>
+    <p>Giảm <%= v.discount_type==='PERCENT'?Number(v.discount_value)+'%':money(v.discount_value) %> · Tối thiểu <%= money(v.min_subtotal) %> · Giới hạn <%= v.usage_limit || 'không giới hạn' %></p>
+    <p>Từ <%= formatDateTime(v.starts_at) %> đến <%= formatDateTime(v.ends_at) %></p>
+    <% if(v.approval==='PENDING'){ %>
+    <form method="post" action="/chu-he-thong/khuyen-mai/<%= v.id %>/duyet" class="tv2-inline">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label>Lý do / ghi chú <input class="form-control" name="reason" maxlength="1000"></label>
+      <button class="btn btn-primary" name="decision" value="approve">Duyệt phiên bản</button>
+      <button class="btn btn-outline" name="decision" value="reject">Từ chối (cần lý do)</button>
+    </form>
+    <% }else{ %><p><%= v.decision_note || '' %></p><% } %>
+    <form method="post" action="/chu-he-thong/chuong-trinh/<%= v.promotion_id %>/bat-tat">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="enabled" value="<%= v.is_enabled?'0':'1' %>">
+      <button class="btn btn-outline"><%= v.is_enabled?'Tắt':'Bật' %> chương trình <%= v.code %></button>
+    </form>
+  </article>
+  <% }); %>
+</div></main>
+<%- include('../../partials/footer') %>

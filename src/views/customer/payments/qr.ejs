@@ -1,0 +1,26 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+    <div class="section-header"><h1 class="section-title">Thanh toán thử nghiệm</h1><a class="btn btn-outline" href="/tai-khoan/lich-dat/<%= current.id %>">Về lịch đặt</a></div>
+    <section class="card tv2-stack">
+      <h2><%= current.code %> · <%= money(current.amount_due) %></h2>
+      <% if (active) { %>
+        <img class="tv2-qr" src="<%= qrData %>" width="260" height="260" alt="Mã QR giao dịch mô phỏng">
+        <p>Hạn giữ sân <%= formatDateTime(current.expires_at) %></p>
+        <p>Mã tham chiếu <%= active.provider_ref %>. Chủ hệ thống xác nhận giao dịch trên màn mô phỏng.</p>
+        <div><a class="btn btn-outline" href="/tai-khoan/lich-dat/<%= current.id %>/thanh-toan">Kiểm tra trạng thái</a></div>
+      <% } else if (current.can_pay) { %>
+        <p>Chưa có mã QR còn hiệu lực. Hãy tạo lại trong hạn giữ chỗ.</p>
+        <form action="/tai-khoan/lich-dat/<%= current.id %>/thanh-toan" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="btn btn-primary">Tạo lại QR</button>
+        </form>
+      <% } else { %>
+        <p>Trạng thái lịch đặt <strong><%= bookingLabels[current.status] %></strong>.</p>
+      <% } %>
+    </section>
+  </div>
+</main>
+<%- include('../../partials/footer') %>

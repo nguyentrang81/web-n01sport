@@ -192,11 +192,11 @@
                 <div class="form-group">
                   <label class="form-label" for="opens_at">Giờ mở cửa <span class="required">*</span></label>
                   <input
-                    type="time"
+                    type="time" min="04:00" max="22:00" step="1800"
                     id="opens_at"
                     name="opens_at"
                     class="form-control"
-                    value="<%= court.hours && court.hours[0] ? String(court.hours[0].opens_at).slice(0,5) : '05:30' %>"
+                    value="<%= court.hours && court.hours[0] ? String(court.hours[0].opens_at).slice(0,5) : '04:00' %>"
                     required
                   />
                 </div>
@@ -204,11 +204,11 @@
                 <div class="form-group">
                   <label class="form-label" for="closes_at">Giờ đóng cửa <span class="required">*</span></label>
                   <input
-                    type="time"
+                    type="time" min="04:00" max="22:00" step="1800"
                     id="closes_at"
                     name="closes_at"
                     class="form-control"
-                    value="<%= court.hours && court.hours[0] ? String(court.hours[0].closes_at).slice(0,5) : '23:00' %>"
+                    value="<%= court.hours && court.hours[0] ? String(court.hours[0].closes_at).slice(0,5) : '22:00' %>"
                     required
                   />
                 </div>

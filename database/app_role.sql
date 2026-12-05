@@ -8,6 +8,7 @@ GRANT INSERT, UPDATE ON n01sport_dev.auth_challenges TO 'n01sport_dev_app';
 GRANT INSERT, UPDATE ON n01sport_dev.customers TO 'n01sport_dev_app';
 GRANT INSERT, UPDATE ON n01sport_dev.coach_profiles TO 'n01sport_dev_app';
 GRANT INSERT, UPDATE ON n01sport_dev.booking_series TO 'n01sport_dev_app';
+GRANT UPDATE (operations_note) ON n01sport_dev.bookings TO 'n01sport_dev_app';
 GRANT INSERT, UPDATE ON n01sport_dev.courts TO 'n01sport_dev_app';
 GRANT INSERT, UPDATE ON n01sport_dev.sport_types TO 'n01sport_dev_app';
 GRANT INSERT, UPDATE ON n01sport_dev.court_images TO 'n01sport_dev_app';
@@ -71,3 +72,9 @@ GRANT EXECUTE ON PROCEDURE n01sport_dev.decide_refund_request TO 'n01sport_dev_a
 GRANT EXECUTE ON PROCEDURE n01sport_dev.create_refund_attempt TO 'n01sport_dev_app';
 GRANT EXECUTE ON PROCEDURE n01sport_dev.settle_refund_attempt TO 'n01sport_dev_app';
 GRANT EXECUTE ON PROCEDURE n01sport_dev.settle_sale_payment TO 'n01sport_dev_app';
+GRANT EXECUTE ON PROCEDURE n01sport_dev.tv2_report_incident TO 'n01sport_dev_app';
+GRANT EXECUTE ON PROCEDURE n01sport_dev.tv2_change_incident TO 'n01sport_dev_app';
+GRANT EXECUTE ON PROCEDURE n01sport_dev.tv2_propose_cancellation TO 'n01sport_dev_app';
+GRANT EXECUTE ON PROCEDURE n01sport_dev.tv2_decide_cancellation TO 'n01sport_dev_app';
+GRANT EXECUTE ON PROCEDURE n01sport_dev.tv2_approve_reconciliation TO 'n01sport_dev_app';
+GRANT EXECUTE ON PROCEDURE n01sport_dev.tv2_stop_early TO 'n01sport_dev_app';

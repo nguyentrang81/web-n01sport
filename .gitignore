@@ -9,3 +9,7 @@ storage/private/
 
 .env
 node_modules/
+
+/outputs/tv2-results/
+/outputs/archive/tv2-completion/
+/outputs/archive/tv2-auto-work-log.txt

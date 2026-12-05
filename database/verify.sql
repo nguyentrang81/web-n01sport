@@ -2,12 +2,12 @@
 -- Các câu lệnh dưới đây chỉ đọc danh mục hệ thống.
 SELECT DATABASE() AS database_hien_tai, VERSION() AS mysql_version;
 
-SELECT 'Bảng' AS doi_tuong, 66 AS mong_doi, COUNT(*) AS thuc_te
+SELECT 'Bảng' AS doi_tuong, 68 AS mong_doi, COUNT(*) AS thuc_te
 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE'
 UNION ALL
 SELECT 'View', 3, COUNT(*) FROM information_schema.views WHERE table_schema=DATABASE()
 UNION ALL
-SELECT 'Khóa ngoại', 133, COUNT(*) FROM information_schema.referential_constraints
+SELECT 'Khóa ngoại', 140, COUNT(*) FROM information_schema.referential_constraints
 WHERE constraint_schema=DATABASE();
 
 -- Đổi bookings thành tên bảng cần xem.

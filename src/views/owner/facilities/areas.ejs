@@ -1,0 +1,23 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+    <h1 class="section-title">Phường của cơ sở</h1>
+    <% if (!facilities.length) { %><p>Chưa có cơ sở để gán phường.</p><% } %>
+    <% facilities.forEach(item => { %>
+      <form class="card tv2-inline" action="/chu-he-thong/dia-ban-co-so/<%= item.id %>" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div><strong><%= item.name %></strong><p><%= item.address %></p></div>
+        <label>Phường
+          <select class="form-control" name="area_code" required>
+            <option value="">Chọn phường</option>
+            <% options.forEach(area => { %><option value="<%= area.code %>" <%= area.code === item.area_code ? 'selected' : '' %>><%= area.name %></option><% }); %>
+          </select>
+        </label>
+        <button class="btn btn-primary">Lưu phường</button>
+      </form>
+    <% }); %>
+  </div>
+</main>
+<%- include('../../partials/footer') %>

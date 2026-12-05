@@ -8,11 +8,11 @@ DELIMITER ;
 
 CALL n01sport_smoke_assert(DATABASE() LIKE 'n01sport\_test\_%', 'This test requires a separate n01sport_test_* database');
 SELECT COUNT(*) INTO @n FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE';
-CALL n01sport_smoke_assert(@n=66,'Expected 66 tables');
+CALL n01sport_smoke_assert(@n=68,'Expected 68 tables');
 SELECT COUNT(*) INTO @n FROM information_schema.views WHERE table_schema=DATABASE();
 CALL n01sport_smoke_assert(@n=3,'Expected 3 views');
 SELECT COUNT(*) INTO @n FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE();
-CALL n01sport_smoke_assert(@n=133,'Expected 133 foreign keys');
+CALL n01sport_smoke_assert(@n=140,'Expected 140 foreign keys');
 SELECT COUNT(*) INTO @n FROM roles;
 CALL n01sport_smoke_assert(@n=6,'Expected 6 default application roles');
 
@@ -55,12 +55,12 @@ INSERT INTO courts(id,facility_id,sport_type_id,code,name) VALUES
 SET @vn_today=DATE(UTC_TIMESTAMP()+INTERVAL 7 HOUR);
 SET @base=CAST(@vn_today+INTERVAL 2 DAY AS DATETIME)+INTERVAL 3 HOUR;
 INSERT INTO court_hours(court_id,weekday,opens_at,closes_at,valid_from)
-SELECT c.id,d.day_no,'06:00:00','23:00:00',@vn_today-INTERVAL 1 DAY
+SELECT c.id,d.day_no,'04:00:00','22:00:00',@vn_today-INTERVAL 1 DAY
 FROM (SELECT 1001 AS id UNION ALL SELECT 1002 UNION ALL SELECT 1003) c
 CROSS JOIN (SELECT 1 AS day_no UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
             UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7) d;
 INSERT INTO court_prices(court_id,proposed_by,decided_by,weekday,starts_time,ends_time,hourly_rate,valid_from,approval,decided_at)
-SELECT h.court_id,1002,1002,h.weekday,'06:00:00','23:00:00',100000,@vn_today-INTERVAL 1 DAY,'APPROVED',UTC_TIMESTAMP(6)
+SELECT h.court_id,1002,1002,h.weekday,'04:00:00','22:00:00',100000,@vn_today-INTERVAL 1 DAY,'APPROVED',UTC_TIMESTAMP(6)
 FROM court_hours h;
 
 CALL hold_booking('TEST_B1',1001,1001,NULL,@base,@base+INTERVAL 1 HOUR,NULL,NULL);

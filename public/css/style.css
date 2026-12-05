@@ -78,11 +78,12 @@ a:hover {
 }
 
 .navbar-inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  height: 72px;
-  gap: 1rem;
+  min-height: 72px;
+  gap: 0.75rem;
+  padding-block: 0.5rem;
 }
 
 .brand {
@@ -93,6 +94,7 @@ a:hover {
   font-size: 1.35rem;
   color: var(--green-800);
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .brand-badge {
@@ -121,13 +123,16 @@ a:hover {
 
 .nav-links {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem;
   list-style: none;
 }
 
 .nav-link {
-  padding: 0.5rem 0.95rem;
+  display: block;
+  white-space: nowrap;
+  padding: 0.5rem 0.65rem;
   border-radius: 999px;
   font-weight: 600;
   font-size: 0.94rem;
@@ -140,10 +145,47 @@ a:hover {
   color: var(--green-800);
 }
 
+.nav-menu {
+  position: relative;
+}
+
+.nav-menu > summary {
+  display: list-item;
+  cursor: pointer;
+}
+
+.nav-menu-panel {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 0;
+  top: calc(100% + 0.25rem);
+  min-width: 12rem;
+  max-height: min(50vh, 22rem);
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.nav-actions .user-pill {
+  min-width: 0;
+  max-width: 11rem;
+}
+
+.nav-actions .user-avatar-sm,
+.nav-actions form,
+.nav-actions .btn {
+  flex-shrink: 0;
+}
+
+.nav-user-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .user-pill {
@@ -294,6 +336,7 @@ a:hover {
 }
 
 .mgmt-tab {
+  white-space: nowrap;
   padding: 0.55rem 1.05rem;
   border-radius: 10px;
   font-weight: 700;
@@ -1451,9 +1494,72 @@ main.main-content {
   .form-row {
     grid-template-columns: 1fr;
   }
+}
+
+@media (max-width: 1050px) {
   .navbar-inner {
-    flex-wrap: wrap;
-    height: auto;
-    padding: 0.85rem 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.25rem;
+  }
+
+  .nav-links {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .nav-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .nav-menu-panel {
+    inset-inline: 0 auto;
   }
 }
+
+@media (max-width: 800px) {
+  .nav-menu-panel {
+    position: static;
+  }
+}
+
+@media (max-width: 540px) {
+  .navbar-inner {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0.75rem;
+  }
+
+  .nav-actions {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .nav-links {
+    grid-row: 3;
+  }
+}
+/* Booking and court operations */
+.tv2-stack { display: grid; gap: 1rem; }
+.tv2-stack > .section-header { margin-bottom: 0; }
+.tv2-inline { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.tv2-inline label { display: grid; gap: .25rem; min-width: 9rem; }
+.tv2-details { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem 1rem; }
+.tv2-details dt { font-weight: 600; }
+.tv2-details dd { margin: 0; }
+.tv2-entry { padding-block: .75rem; border-bottom: 1px solid var(--slate-200, #e2e8f0); }
+.tv2-qr { max-width: 100%; height: auto; }
+.tv2-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.tv2-court-images { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tv2-court-images img { width: min(100%, 265px); aspect-ratio: 16 / 10; object-fit: cover; }
+.incident-court-table { max-height: 650px; overflow: auto; }
+.incident-court-table table { min-width: 720px; }
+.incident-court-table th { position: sticky; top: 0; z-index: 1; }
+.incident-court-table td { vertical-align: top; }
+.incident-court-table td:first-child { min-width: 220px; }
+.incident-court-table p { margin: .5rem 0; }
+.incident-state { display: inline-block; padding: .25rem .5rem; border-radius: .5rem; background: var(--slate-100); font-size: .85rem; }
+.incident-state-blocked { background: #fee2e2; color: #991b1b; }
+.incident-action { margin-bottom: .5rem; min-width: 160px; }
+.incident-action summary { cursor: pointer; }
+.incident-action[open] { min-width: 260px; }
+.incident-action form { margin-top: .75rem; }

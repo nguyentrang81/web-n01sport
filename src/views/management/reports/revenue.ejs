@@ -1,0 +1,22 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content"><div class="container tv2-stack">
+  <%- include('../../partials/flash') %>
+  <h1>Báo cáo doanh thu</h1>
+  <form method="get" class="tv2-inline">
+    <label>Từ ngày <input class="form-control" type="date" name="from" value="<%= from %>" required></label>
+    <label>Đến ngày <input class="form-control" type="date" name="to" value="<%= to %>" required></label>
+    <label>Cơ sở <select class="form-control" name="facilityId"><option value="">Tất cả cơ sở được phép</option><% facilities.forEach(f=>{ %><option value="<%= f.id %>" <%= Number(facilityId)===Number(f.id)?'selected':'' %>><%= f.name %></option><% }); %></select></label>
+    <button class="btn btn-primary">Xem báo cáo</button>
+  </form>
+  <p><%= basis %>. Thu ròng = đã thu hợp lệ − đã hoàn thành công. Tiền hoàn đang chờ hiển thị riêng.</p>
+  <section class="card tv2-stack">
+    <p>Đã thu: <strong><%= money(totals.collected) %></strong> · Đã hoàn thành công: <strong><%= money(totals.refunded) %></strong></p>
+    <h2>Thu ròng: <%= money(totals.net) %></h2>
+    <p>Đã duyệt, đang chờ hoàn (theo ngày duyệt trong kỳ): <%= money(totals.pending) %></p>
+  </section>
+  <div class="card table-wrap"><table class="data-table"><thead><tr><th>Cơ sở</th><th>Đã thu</th><th>Đã hoàn</th><th>Thu ròng</th><th>Đang chờ hoàn</th></tr></thead><tbody>
+    <% rows.forEach(r=>{ %><tr><td><%= r.name %></td><td><%= money(r.collected) %></td><td><%= money(r.refunded) %></td><td><%= money(r.net) %></td><td><%= money(r.pending) %></td></tr><% }); %>
+  </tbody></table></div>
+</div></main>
+<%- include('../../partials/footer') %>

@@ -1,0 +1,1591 @@
+{
+  "note": "Registration only. See results/report.html within the folder of a completed run for execution results.",
+  "total": 155,
+  "scripted": 155,
+  "ready": 155,
+  "requiresFeature": 0,
+  "bySheet": {
+    "Tim san": {
+      "total": 33,
+      "scripted": 33,
+      "ready": 33
+    },
+    "Dat san": {
+      "total": 40,
+      "scripted": 40,
+      "ready": 40
+    },
+    "Huy va het han": {
+      "total": 12,
+      "scripted": 12,
+      "ready": 12
+    },
+    "Thanh toan": {
+      "total": 24,
+      "scripted": 24,
+      "ready": 24
+    },
+    "Hoan tien": {
+      "total": 21,
+      "scripted": 21,
+      "ready": 21
+    },
+    "Phoi hop": {
+      "total": 25,
+      "scripted": 25,
+      "ready": 25
+    }
+  },
+  "cases": [
+    {
+      "id": "TV2-SEARCH-001",
+      "sheet": "Tim san",
+      "row": 7,
+      "title": "Tìm theo tên sân",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Có TV2_BASE trong kết quả."
+    },
+    {
+      "id": "TV2-SEARCH-002",
+      "sheet": "Tim san",
+      "row": 8,
+      "title": "Tìm theo tên cơ sở",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Kết quả thuộc cơ sở khớp từ khóa. Đối chiếu tên thật trong DB."
+    },
+    {
+      "id": "TV2-SEARCH-003",
+      "sheet": "Tim san",
+      "row": 9,
+      "title": "Tìm theo địa chỉ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Kết quả có địa chỉ khớp từ khóa."
+    },
+    {
+      "id": "TV2-SEARCH-004",
+      "sheet": "Tim san",
+      "row": 10,
+      "title": "Không có kết quả",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Danh sách rỗng, không lỗi máy chủ."
+    },
+    {
+      "id": "TV2-SEARCH-005",
+      "sheet": "Tim san",
+      "row": 11,
+      "title": "Khoảng trắng đầu cuối",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Kết quả như TV2_BASE."
+    },
+    {
+      "id": "TV2-SEARCH-006",
+      "sheet": "Tim san",
+      "row": 12,
+      "title": "Từ khóa rỗng",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Trả danh sách sân công khai."
+    },
+    {
+      "id": "TV2-SEARCH-007",
+      "sheet": "Tim san",
+      "row": 13,
+      "title": "Ẩn sân INACTIVE",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không công khai sân INACTIVE."
+    },
+    {
+      "id": "TV2-SEARCH-008",
+      "sheet": "Tim san",
+      "row": 14,
+      "title": "Ẩn cơ sở SUSPENDED",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không công khai sân thuộc cơ sở SUSPENDED."
+    },
+    {
+      "id": "TV2-SEARCH-009",
+      "sheet": "Tim san",
+      "row": 15,
+      "title": "Phân trang giữ bộ lọc",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "13 sân mẫu: trang 1 có 12, trang 2 có 1. Giữ từ khóa/môn/phường/ngày, không trùng ID."
+    },
+    {
+      "id": "TV2-SEARCH-010",
+      "sheet": "Tim san",
+      "row": 16,
+      "title": "Lọc môn hợp lệ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Mọi sân thuộc môn đã chọn."
+    },
+    {
+      "id": "TV2-SEARCH-011",
+      "sheet": "Tim san",
+      "row": 17,
+      "title": "Môn không tồn tại",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-SEARCH-012",
+      "sheet": "Tim san",
+      "row": 18,
+      "title": "Lọc phường hợp lệ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Chỉ sân cơ sở có area_code HOA_CUONG."
+    },
+    {
+      "id": "TV2-SEARCH-013",
+      "sheet": "Tim san",
+      "row": 19,
+      "title": "Phường hợp lệ chưa có sân",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Danh sách rỗng nếu Q-AREA xác nhận không có sân công khai."
+    },
+    {
+      "id": "TV2-SEARCH-014",
+      "sheet": "Tim san",
+      "row": 20,
+      "title": "Mã phường sai",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-SEARCH-015",
+      "sheet": "Tim san",
+      "row": 21,
+      "title": "Kết hợp ba bộ lọc",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từng kết quả đáp ứng cả ba điều kiện."
+    },
+    {
+      "id": "TV2-SEARCH-016",
+      "sheet": "Tim san",
+      "row": 22,
+      "title": "Khoảng giá đảo ngược",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-SEARCH-017",
+      "sheet": "Tim san",
+      "row": 23,
+      "title": "Giá lọc không phải số",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-SEARCH-018",
+      "sheet": "Tim san",
+      "row": 24,
+      "title": "Sắp giá tăng dần",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "min_rate tăng dần; sân chưa có giá nằm sau theo cách triển khai hiện tại."
+    },
+    {
+      "id": "TV2-SEARCH-019",
+      "sheet": "Tim san",
+      "row": 25,
+      "title": "Sắp giá giảm dần",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "min_rate giảm dần; sân chưa có giá nằm sau."
+    },
+    {
+      "id": "TV2-SEARCH-020",
+      "sheet": "Tim san",
+      "row": 26,
+      "title": "Chi tiết sân công khai",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Đúng sân/cơ sở/giá/lịch/tiện ích trong DB. Không lộ danh tính khách đặt."
+    },
+    {
+      "id": "TV2-SEARCH-021",
+      "sheet": "Tim san",
+      "row": 27,
+      "title": "Chi tiết sân INACTIVE",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "HTTP 404."
+    },
+    {
+      "id": "TV2-SEARCH-022",
+      "sheet": "Tim san",
+      "row": 28,
+      "title": "Chi tiết sân không tồn tại",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "HTTP 404, không lộ lỗi SQL."
+    },
+    {
+      "id": "TV2-SEARCH-023",
+      "sheet": "Tim san",
+      "row": 29,
+      "title": "Lưới 30 phút",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "36 ô từ 04:00 đến 22:00, sân mở 06:30–22:00."
+    },
+    {
+      "id": "TV2-SEARCH-024",
+      "sheet": "Tim san",
+      "row": 30,
+      "title": "Trước giờ mở",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "CLOSED, không đặt được."
+    },
+    {
+      "id": "TV2-SEARCH-025",
+      "sheet": "Tim san",
+      "row": 31,
+      "title": "Đúng giờ mở",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "AVAILABLE nếu chưa bị ca khác tác động."
+    },
+    {
+      "id": "TV2-SEARCH-026",
+      "sheet": "Tim san",
+      "row": 32,
+      "title": "Kết thúc đúng giờ đóng",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "AVAILABLE nếu còn trống."
+    },
+    {
+      "id": "TV2-SEARCH-027",
+      "sheet": "Tim san",
+      "row": 33,
+      "title": "Giờ bị chặn bảo trì",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "BLOCKED, không giữ sân được."
+    },
+    {
+      "id": "TV2-SEARCH-028",
+      "sheet": "Tim san",
+      "row": 34,
+      "title": "Khoảng cơ sở tạm dừng",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "BLOCKED do facility_suspensions."
+    },
+    {
+      "id": "TV2-SEARCH-029",
+      "sheet": "Tim san",
+      "row": 35,
+      "title": "Sân thiếu giá",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "UNPRICED, không đặt được."
+    },
+    {
+      "id": "TV2-SEARCH-030",
+      "sheet": "Tim san",
+      "row": 36,
+      "title": "Sân chưa có giờ mở",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "CLOSED, không đặt được."
+    },
+    {
+      "id": "TV2-SEARCH-031",
+      "sheet": "Tim san",
+      "row": 37,
+      "title": "Giờ đã qua",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "PAST trong giờ mở, không đặt được."
+    },
+    {
+      "id": "TV2-SEARCH-032",
+      "sheet": "Tim san",
+      "row": 38,
+      "title": "Booking xác nhận chiếm giờ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "BOOKED ở các ô giao booking PAID."
+    },
+    {
+      "id": "TV2-SEARCH-033",
+      "sheet": "Tim san",
+      "row": 39,
+      "title": "Giữ chỗ hết hạn không chiếm giờ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không còn giữ khung nếu sân mở và không có booking khác."
+    },
+    {
+      "id": "TV2-BOOK-001",
+      "sheet": "Dat san",
+      "row": 7,
+      "title": "Chưa đăng nhập mở form đặt",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Chuyển sang đăng nhập, chưa tạo booking."
+    },
+    {
+      "id": "TV2-BOOK-002",
+      "sheet": "Dat san",
+      "row": 8,
+      "title": "Khách mở form đặt",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Form đúng sân và ngày."
+    },
+    {
+      "id": "TV2-BOOK-003",
+      "sheet": "Dat san",
+      "row": 9,
+      "title": "HLV được đặt sân",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Booking thuộc hồ sơ HLV, cùng quy tắc giá và chống trùng."
+    },
+    {
+      "id": "TV2-BOOK-004",
+      "sheet": "Dat san",
+      "row": 10,
+      "title": "Giá một khung 30 phút",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "45.000đ."
+    },
+    {
+      "id": "TV2-BOOK-005",
+      "sheet": "Dat san",
+      "row": 11,
+      "title": "Giá qua 17:00",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "45.000đ + 65.000đ = 110.000đ."
+    },
+    {
+      "id": "TV2-BOOK-006",
+      "sheet": "Dat san",
+      "row": 12,
+      "title": "Giá một giờ buổi tối",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "130.000đ."
+    },
+    {
+      "id": "TV2-BOOK-007",
+      "sheet": "Dat san",
+      "row": 13,
+      "title": "Giờ không theo mốc",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-008",
+      "sheet": "Dat san",
+      "row": 14,
+      "title": "Kết thúc bằng bắt đầu",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-009",
+      "sheet": "Dat san",
+      "row": 15,
+      "title": "Kết thúc trước bắt đầu",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-010",
+      "sheet": "Dat san",
+      "row": 16,
+      "title": "Vượt 22:00",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-011",
+      "sheet": "Dat san",
+      "row": 17,
+      "title": "Trước 04:00",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-012",
+      "sheet": "Dat san",
+      "row": 18,
+      "title": "Ngày không tồn tại",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-013",
+      "sheet": "Dat san",
+      "row": 19,
+      "title": "Thiếu giờ bắt đầu",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-014",
+      "sheet": "Dat san",
+      "row": 20,
+      "title": "Ngày đã qua",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, không tạo booking."
+    },
+    {
+      "id": "TV2-BOOK-015",
+      "sheet": "Dat san",
+      "row": 21,
+      "title": "Khung qua nửa đêm",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, booking phải cùng ngày trong giới hạn giờ."
+    },
+    {
+      "id": "TV2-BOOK-016",
+      "sheet": "Dat san",
+      "row": 22,
+      "title": "Mã hợp lệ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Gốc 110.000đ, giảm 22.000đ, còn 88.000đ."
+    },
+    {
+      "id": "TV2-BOOK-017",
+      "sheet": "Dat san",
+      "row": 23,
+      "title": "Mã không tồn tại",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối mã, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-018",
+      "sheet": "Dat san",
+      "row": 24,
+      "title": "Mã hết hạn",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối mã, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-019",
+      "sheet": "Dat san",
+      "row": 25,
+      "title": "Mã chưa bắt đầu",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối mã, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-020",
+      "sheet": "Dat san",
+      "row": 26,
+      "title": "Mã chưa duyệt",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối mã, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-021",
+      "sheet": "Dat san",
+      "row": 27,
+      "title": "Mã bị từ chối duyệt",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối mã, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-022",
+      "sheet": "Dat san",
+      "row": 28,
+      "title": "Mã tắt",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối mã, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-023",
+      "sheet": "Dat san",
+      "row": 29,
+      "title": "Mã sai cơ sở",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối trên Hải Châu, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-024",
+      "sheet": "Dat san",
+      "row": 30,
+      "title": "Mã hết lượt",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "LIMIT_USED chiếm lượt duy nhất. Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-025",
+      "sheet": "Dat san",
+      "row": 31,
+      "title": "Mã có khoảng trắng",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Xử lý như DANANG20, còn 88.000đ."
+    },
+    {
+      "id": "TV2-BOOK-026",
+      "sheet": "Dat san",
+      "row": 32,
+      "title": "Mã khác hoa thường",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Xử lý như DANANG20, còn 88.000đ."
+    },
+    {
+      "id": "TV2-BOOK-027",
+      "sheet": "Dat san",
+      "row": 33,
+      "title": "Mã quá 40 ký tự",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, HTTP 422."
+    },
+    {
+      "id": "TV2-BOOK-028",
+      "sheet": "Dat san",
+      "row": 34,
+      "title": "Không dùng mã",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Giảm 0đ, trả 110.000đ."
+    },
+    {
+      "id": "TV2-BOOK-029",
+      "sheet": "Dat san",
+      "row": 35,
+      "title": "Giảm cố định vượt tiền sân",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Giảm tối đa 110.000đ, trả 0đ, không âm tiền."
+    },
+    {
+      "id": "TV2-BOOK-030",
+      "sheet": "Dat san",
+      "row": 36,
+      "title": "Dưới mức tối thiểu",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "90.000đ < 110.000đ: từ chối mã."
+    },
+    {
+      "id": "TV2-BOOK-031",
+      "sheet": "Dat san",
+      "row": 37,
+      "title": "Bằng mức tối thiểu",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "110.000đ: chấp nhận mã, giảm 22.000đ, còn 88.000đ."
+    },
+    {
+      "id": "TV2-BOOK-032",
+      "sheet": "Dat san",
+      "row": 38,
+      "title": "Giữ sân có tiền phải trả",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Một booking PENDING_PAYMENT 88.000đ; expires_at = created_at +15 phút."
+    },
+    {
+      "id": "TV2-BOOK-033",
+      "sheet": "Dat san",
+      "row": 39,
+      "title": "Booking tổng tiền 0đ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "CONFIRMED ngay; amount_due=0; không có payment/QR."
+    },
+    {
+      "id": "TV2-BOOK-034",
+      "sheet": "Dat san",
+      "row": 40,
+      "title": "Hai khách giữ trùng đồng thời",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Đúng một booking giữ được khung, bên kia xung đột. Hai click tay cần ghi thời điểm; ca concurrency chính xác cần kỹ thuật."
+    },
+    {
+      "id": "TV2-BOOK-035",
+      "sheet": "Dat san",
+      "row": 41,
+      "title": "Hai khung sát nhau",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Cả hai thành công nếu còn trống, không coi giáp ranh là trùng."
+    },
+    {
+      "id": "TV2-BOOK-036",
+      "sheet": "Dat san",
+      "row": 42,
+      "title": "Khung giao một phần",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối booking sau, booking đầu giữ nguyên."
+    },
+    {
+      "id": "TV2-BOOK-037",
+      "sheet": "Dat san",
+      "row": 43,
+      "title": "Gửi đặt trực tiếp vào giờ chặn",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không tạo booking dù bỏ qua UI."
+    },
+    {
+      "id": "TV2-BOOK-038",
+      "sheet": "Dat san",
+      "row": 44,
+      "title": "Danh sách booking đúng chủ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không thấy booking của tài khoản còn lại."
+    },
+    {
+      "id": "TV2-BOOK-039",
+      "sheet": "Dat san",
+      "row": 45,
+      "title": "Khách khác mở chi tiết booking",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, dự kiến 404. Không lộ thông tin."
+    },
+    {
+      "id": "TV2-BOOK-040",
+      "sheet": "Dat san",
+      "row": 46,
+      "title": "Lịch sử ghi lần tự hủy",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Ghi đúng chuyển trạng thái, thời điểm/lý do. Giữ lịch sử trước đó."
+    },
+    {
+      "id": "TV2-CANCEL-001",
+      "sheet": "Huy va het han",
+      "row": 7,
+      "title": "Còn hơn 12 giờ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Được hủy, booking CANCELLED."
+    },
+    {
+      "id": "TV2-CANCEL-002",
+      "sheet": "Huy va het han",
+      "row": 8,
+      "title": "Còn dưới 12 giờ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, vẫn CONFIRMED."
+    },
+    {
+      "id": "TV2-CANCEL-003",
+      "sheet": "Huy va het han",
+      "row": 9,
+      "title": "Hủy booking đang chờ còn hạn",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Hủy được nếu còn ít nhất 12 giờ; giải phóng lịch, không hoàn tiền."
+    },
+    {
+      "id": "TV2-CANCEL-004",
+      "sheet": "Huy va het han",
+      "row": 10,
+      "title": "Hủy lại booking đã hủy",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối thao tác mới, không ghi hủy lặp."
+    },
+    {
+      "id": "TV2-CANCEL-005",
+      "sheet": "Huy va het han",
+      "row": 11,
+      "title": "Hủy booking đã nhận sân",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không được khách tự hủy."
+    },
+    {
+      "id": "TV2-CANCEL-006",
+      "sheet": "Huy va het han",
+      "row": 12,
+      "title": "Hủy booking hoàn tất",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không được khách tự hủy."
+    },
+    {
+      "id": "TV2-CANCEL-007",
+      "sheet": "Huy va het han",
+      "row": 13,
+      "title": "Khách tự hủy không hoàn tiền",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "CANCELLED; giải phóng giờ tương lai nếu sân mở; đã thu 88.000đ, hoàn 0đ. Lượt mã USED không trả."
+    },
+    {
+      "id": "TV2-CANCEL-008",
+      "sheet": "Huy va het han",
+      "row": 14,
+      "title": "Khách khác gửi hủy",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối. Booking của customer giữ nguyên."
+    },
+    {
+      "id": "TV2-CANCEL-009",
+      "sheet": "Huy va het han",
+      "row": 15,
+      "title": "Job thu hồi giữ chỗ hết hạn",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "EXPIRED; giải phóng khung nếu sân mở. Trả mã HELD nếu có."
+    },
+    {
+      "id": "TV2-CANCEL-010",
+      "sheet": "Huy va het han",
+      "row": 16,
+      "title": "QR không dùng sau hết hạn",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không hiện QR hoạt động; không sinh giao dịch mới."
+    },
+    {
+      "id": "TV2-CANCEL-011",
+      "sheet": "Huy va het han",
+      "row": 17,
+      "title": "Hết hạn sau 15 phút thực tế",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không tiếp tục giữ khung sau hạn. Đối chiếu job, không giả định mọi GET đều cập nhật trạng thái DB."
+    },
+    {
+      "id": "TV2-CANCEL-012",
+      "sheet": "Huy va het han",
+      "row": 18,
+      "title": "Chạy job hết hạn lặp",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không ghi chuyển EXPIRED hay trả lượt mã hai lần."
+    },
+    {
+      "id": "TV2-PAY-001",
+      "sheet": "Thanh toan",
+      "row": 7,
+      "title": "Tạo QR đúng số tiền",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "QR đúng booking, amount=90.000đ."
+    },
+    {
+      "id": "TV2-PAY-002",
+      "sheet": "Thanh toan",
+      "row": 8,
+      "title": "Mở QR nhiều lần",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Cùng giao dịch đang chờ, không sinh thêm khoản thu."
+    },
+    {
+      "id": "TV2-PAY-003",
+      "sheet": "Thanh toan",
+      "row": 9,
+      "title": "Hai tab tạo QR cùng lúc",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Chỉ một payment PENDING cho toàn bộ tiền."
+    },
+    {
+      "id": "TV2-PAY-004",
+      "sheet": "Thanh toan",
+      "row": 10,
+      "title": "Tạo lại sau thất bại",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Lượt cũ FAILED, lượt mới PENDING. Hạn giữ gốc không tăng."
+    },
+    {
+      "id": "TV2-PAY-005",
+      "sheet": "Thanh toan",
+      "row": 11,
+      "title": "Không QR cho booking 0đ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, không thêm payment."
+    },
+    {
+      "id": "TV2-PAY-006",
+      "sheet": "Thanh toan",
+      "row": 12,
+      "title": "Không QR cho booking hủy",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, không thêm payment."
+    },
+    {
+      "id": "TV2-PAY-007",
+      "sheet": "Thanh toan",
+      "row": 13,
+      "title": "Không QR sau đã thu đủ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, không thu thêm."
+    },
+    {
+      "id": "TV2-PAY-008",
+      "sheet": "Thanh toan",
+      "row": 14,
+      "title": "Khách khác mở QR",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, không lộ QR."
+    },
+    {
+      "id": "TV2-PAY-009",
+      "sheet": "Thanh toan",
+      "row": 15,
+      "title": "Owner mở QR riêng của khách",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "HTTP 403 do route yêu cầu khách/HLV."
+    },
+    {
+      "id": "TV2-PAY-010",
+      "sheet": "Thanh toan",
+      "row": 16,
+      "title": "Thu thành công trong hạn",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Payment SUCCEEDED, booking CONFIRMED, biên nhận đúng thực thu."
+    },
+    {
+      "id": "TV2-PAY-011",
+      "sheet": "Thanh toan",
+      "row": 17,
+      "title": "Thu thất bại",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Payment FAILED; booking chưa xác nhận; thử lại nếu còn hạn."
+    },
+    {
+      "id": "TV2-PAY-012",
+      "sheet": "Thanh toan",
+      "row": 18,
+      "title": "Callback sai chữ ký",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Bị từ chối 401, trạng thái và số tiền không đổi."
+    },
+    {
+      "id": "TV2-PAY-013",
+      "sheet": "Thanh toan",
+      "row": 19,
+      "title": "Callback sai tiền",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không xác nhận booking; kết quả MISMATCH hoặc bị từ chối theo backend."
+    },
+    {
+      "id": "TV2-PAY-014",
+      "sheet": "Thanh toan",
+      "row": 20,
+      "title": "Callback tiền 0",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối 422, không ghi khoản thu hợp lệ."
+    },
+    {
+      "id": "TV2-PAY-015",
+      "sheet": "Thanh toan",
+      "row": 21,
+      "title": "Callback cùng sự kiện lặp",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Lần sau DUPLICATE, chỉ một lần thu có hiệu lực."
+    },
+    {
+      "id": "TV2-PAY-016",
+      "sheet": "Thanh toan",
+      "row": 22,
+      "title": "Callback ID không tồn tại",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối 404, không cập nhật booking khác."
+    },
+    {
+      "id": "TV2-PAY-017",
+      "sheet": "Thanh toan",
+      "row": 23,
+      "title": "Tiền về sau hết hạn",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Payment LATE_SUCCESS, booking không CONFIRMED lại, không chiếm giờ."
+    },
+    {
+      "id": "TV2-PAY-018",
+      "sheet": "Thanh toan",
+      "row": 24,
+      "title": "Tiền về sau tự hủy",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "LATE_SUCCESS, booking vẫn CANCELLED, không chiếm giờ."
+    },
+    {
+      "id": "TV2-PAY-019",
+      "sheet": "Thanh toan",
+      "row": 25,
+      "title": "Hai giao dịch báo thành công",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Khoản hợp lệ SUCCEEDED, khoản thừa LATE_SUCCESS. Biên nhận không nhân đôi tiền hợp lệ."
+    },
+    {
+      "id": "TV2-PAY-020",
+      "sheet": "Thanh toan",
+      "row": 26,
+      "title": "Khách không tự mô phỏng thu",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "HTTP 403, booking không tự xác nhận."
+    },
+    {
+      "id": "TV2-PAY-021",
+      "sheet": "Thanh toan",
+      "row": 27,
+      "title": "Chủ booking xem biên nhận",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Đúng mã, đã thu 88.000đ, đã hoàn 0đ."
+    },
+    {
+      "id": "TV2-PAY-022",
+      "sheet": "Thanh toan",
+      "row": 28,
+      "title": "Khách khác xem biên nhận",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, dự kiến 404, không lộ tiền/dữ liệu."
+    },
+    {
+      "id": "TV2-PAY-023",
+      "sheet": "Thanh toan",
+      "row": 29,
+      "title": "Chưa thu không có biên nhận",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "HTTP 404, không cấp biên nhận đã thu."
+    },
+    {
+      "id": "TV2-PAY-024",
+      "sheet": "Thanh toan",
+      "row": 30,
+      "title": "Booking 0đ không bịa khoản thu",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không có khoản đã thu. Route biên nhận hiện trả 404 nếu không có payment SUCCEEDED."
+    },
+    {
+      "id": "TV2-REFUND-001",
+      "sheet": "Hoan tien",
+      "row": 7,
+      "title": "Đề xuất hủy booking bị sự cố",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Một đề xuất PENDING; booking vẫn CONFIRMED."
+    },
+    {
+      "id": "TV2-REFUND-002",
+      "sheet": "Hoan tien",
+      "row": 8,
+      "title": "Đề xuất hủy lặp",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, không có hai đề xuất hoạt động."
+    },
+    {
+      "id": "TV2-REFUND-003",
+      "sheet": "Hoan tien",
+      "row": 9,
+      "title": "Owner duyệt hủy",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "CANCELLED, đề xuất APPROVED, khoản hoàn PENDING bằng thực thu. Chưa ghi hoàn thành công."
+    },
+    {
+      "id": "TV2-REFUND-004",
+      "sheet": "Hoan tien",
+      "row": 10,
+      "title": "Owner từ chối có lý do",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "REJECTED, booking không tự hủy, không có khoản hoàn; lưu lý do."
+    },
+    {
+      "id": "TV2-REFUND-005",
+      "sheet": "Hoan tien",
+      "row": 11,
+      "title": "Từ chối thiếu lý do",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối thao tác, đề xuất vẫn PENDING."
+    },
+    {
+      "id": "TV2-REFUND-006",
+      "sheet": "Hoan tien",
+      "row": 12,
+      "title": "Duyệt lặp quyết định",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối; không thêm khoản hoàn/thông báo."
+    },
+    {
+      "id": "TV2-REFUND-007",
+      "sheet": "Hoan tien",
+      "row": 13,
+      "title": "Manager duyệt thay Owner",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "403, đề xuất và booking giữ nguyên."
+    },
+    {
+      "id": "TV2-REFUND-008",
+      "sheet": "Hoan tien",
+      "row": 14,
+      "title": "Ba booking ba quyết định",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "A CANCELLED; B giữ trạng thái và REJECTED; C giữ trạng thái và PENDING."
+    },
+    {
+      "id": "TV2-REFUND-009",
+      "sheet": "Hoan tien",
+      "row": 15,
+      "title": "Hoàn thành công đủ thực thu",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Refund SUCCEEDED đúng thực thu; biên nhận cập nhật hoàn; booking vẫn CANCELLED."
+    },
+    {
+      "id": "TV2-REFUND-010",
+      "sheet": "Hoan tien",
+      "row": 16,
+      "title": "Hoàn thất bại",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Refund FAILED, chưa tính là tiền đã hoàn."
+    },
+    {
+      "id": "TV2-REFUND-011",
+      "sheet": "Hoan tien",
+      "row": 17,
+      "title": "Thử lại sau hoàn thất bại",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Attempt mới, chỉ cộng SUCCEEDED, không cộng FAILED."
+    },
+    {
+      "id": "TV2-REFUND-012",
+      "sheet": "Hoan tien",
+      "row": 18,
+      "title": "Không thử lại khi đang chờ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, không thêm attempt PENDING."
+    },
+    {
+      "id": "TV2-REFUND-013",
+      "sheet": "Hoan tien",
+      "row": 19,
+      "title": "Không thử lại khi đã hoàn",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, không hoàn lần hai."
+    },
+    {
+      "id": "TV2-REFUND-014",
+      "sheet": "Hoan tien",
+      "row": 20,
+      "title": "Callback hoàn lặp",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không tăng số tiền hoàn."
+    },
+    {
+      "id": "TV2-REFUND-015",
+      "sheet": "Hoan tien",
+      "row": 21,
+      "title": "Callback hoàn sai tiền",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không ghi SUCCEEDED sai tiền."
+    },
+    {
+      "id": "TV2-REFUND-016",
+      "sheet": "Hoan tien",
+      "row": 22,
+      "title": "Callback hoàn sai chữ ký",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "401, khoản hoàn giữ nguyên."
+    },
+    {
+      "id": "TV2-REFUND-017",
+      "sheet": "Hoan tien",
+      "row": 23,
+      "title": "Duyệt đối soát khoản thu muộn",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Có yêu cầu hoàn riêng, không khôi phục booking."
+    },
+    {
+      "id": "TV2-REFUND-018",
+      "sheet": "Hoan tien",
+      "row": 24,
+      "title": "Đối soát thiếu lý do",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Từ chối, không tạo yêu cầu hoàn."
+    },
+    {
+      "id": "TV2-REFUND-019",
+      "sheet": "Hoan tien",
+      "row": 25,
+      "title": "Duyệt đối soát lặp",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không có hai yêu cầu hoàn hoạt động cho một khoản thu."
+    },
+    {
+      "id": "TV2-REFUND-020",
+      "sheet": "Hoan tien",
+      "row": 26,
+      "title": "Cơ sở hủy trả lượt mã một lần",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "USED sang RELEASED một lần. Không tăng lượt hai lần, mã vẫn theo hạn gốc."
+    },
+    {
+      "id": "TV2-REFUND-021",
+      "sheet": "Hoan tien",
+      "row": 27,
+      "title": "Cơ sở hủy booking 0đ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "CANCELLED, không tạo refund 0đ hoặc khoản hoàn giả."
+    },
+    {
+      "id": "TV2-INT-001",
+      "sheet": "Phoi hop",
+      "row": 7,
+      "title": "Đăng nhập và tiếp tục đặt",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không sai chủ booking, không bỏ qua xác thực."
+    },
+    {
+      "id": "TV2-INT-002",
+      "sheet": "Phoi hop",
+      "row": 8,
+      "title": "Khóa tài khoản đang có phiên",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Phiên bị thu hồi không tiếp tục thao tác, giữ lịch sử booking."
+    },
+    {
+      "id": "TV2-INT-003",
+      "sheet": "Phoi hop",
+      "row": 9,
+      "title": "Manager chỉ thấy cơ sở được giao",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không xem/xử lý ngoài phạm vi; Owner theo quyền toàn hệ thống."
+    },
+    {
+      "id": "TV2-INT-004",
+      "sheet": "Phoi hop",
+      "row": 10,
+      "title": "Đổi phường cập nhật tìm kiếm",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Kết quả theo phường mới, không sai địa bàn."
+    },
+    {
+      "id": "TV2-INT-005",
+      "sheet": "Phoi hop",
+      "row": 11,
+      "title": "Đổi giờ mở đồng bộ lịch khách",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "UI và backend cùng chặn ngoài giờ; không mất booking xác nhận."
+    },
+    {
+      "id": "TV2-INT-006",
+      "sheet": "Phoi hop",
+      "row": 12,
+      "title": "Đổi giá giữ nguyên snapshot cũ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "PAID giữ tiền đã chốt, booking mới dùng giá hiệu lực."
+    },
+    {
+      "id": "TV2-INT-007",
+      "sheet": "Phoi hop",
+      "row": 13,
+      "title": "Sân ngừng hoạt động không đặt mới",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không công khai/đặt mới sân ngừng hoạt động."
+    },
+    {
+      "id": "TV2-INT-008",
+      "sheet": "Phoi hop",
+      "row": 14,
+      "title": "Lịch quản lý khớp lịch khách",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Cùng booking và khoảng chiếm giờ, không lệch ngày."
+    },
+    {
+      "id": "TV2-INT-009",
+      "sheet": "Phoi hop",
+      "row": 15,
+      "title": "Mã tắt sau báo giá trước giữ sân",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Máy chủ kiểm lại, từ chối mã đã tắt; không chốt giảm giá cũ."
+    },
+    {
+      "id": "TV2-INT-010",
+      "sheet": "Phoi hop",
+      "row": 16,
+      "title": "Duyệt mã qua chức năng thật",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": "approvePromotion",
+      "expected": "Chặn trước duyệt; sau duyệt dùng được nếu còn điều kiện."
+    },
+    {
+      "id": "TV2-INT-011",
+      "sheet": "Phoi hop",
+      "row": 17,
+      "title": "Sự cố khi khách đang chơi",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "CANCELLED, có dấu thời điểm dừng, hoàn 100% thực thu."
+    },
+    {
+      "id": "TV2-INT-012",
+      "sheet": "Phoi hop",
+      "row": 18,
+      "title": "Khách chủ động dừng sớm",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": "stopEarly",
+      "expected": "Tính trọn khung, không hoàn/không trả mã."
+    },
+    {
+      "id": "TV2-INT-013",
+      "sheet": "Phoi hop",
+      "row": 19,
+      "title": "Lễ tân tra đúng cơ sở",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": "receptionLookup",
+      "expected": "Chỉ tra được trong cơ sở được phân công."
+    },
+    {
+      "id": "TV2-INT-014",
+      "sheet": "Phoi hop",
+      "row": 20,
+      "title": "Doanh thu khi hoàn đang chờ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": "revenue",
+      "expected": "Không trừ như khoản đã hoàn thành công."
+    },
+    {
+      "id": "TV2-INT-015",
+      "sheet": "Phoi hop",
+      "row": 21,
+      "title": "Doanh thu sau hoàn thành công",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": "revenue",
+      "expected": "Trừ thực hoàn đúng một lần, không nhân bản join."
+    },
+    {
+      "id": "TV2-INT-016",
+      "sheet": "Phoi hop",
+      "row": 22,
+      "title": "Thông báo hủy đúng người không lặp",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Đúng người, không thông báo hủy trùng."
+    },
+    {
+      "id": "TV2-INT-017",
+      "sheet": "Phoi hop",
+      "row": 23,
+      "title": "Thông báo hoàn sau success",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không báo đã hoàn khi mới duyệt; success đúng người không lặp."
+    },
+    {
+      "id": "TV2-INT-018",
+      "sheet": "Phoi hop",
+      "row": 24,
+      "title": "Chặn sân khi khách còn QR",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Dừng QR hoạt động; khoản về cũ đối soát, không CONFIRMED."
+    },
+    {
+      "id": "TV2-INT-019",
+      "sheet": "Phoi hop",
+      "row": 25,
+      "title": "Qua giờ dự kiến chưa tự mở",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Vẫn chặn trước xác nhận. Sau mở chỉ khung thật sự trống được đặt."
+    },
+    {
+      "id": "TV2-INT-020",
+      "sheet": "Phoi hop",
+      "row": 26,
+      "title": "Staff không có quyền chặn",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Staff 403, Manager đúng cơ sở được chặn."
+    },
+    {
+      "id": "TV2-INT-021",
+      "sheet": "Phoi hop",
+      "row": 27,
+      "title": "Tự hủy đúng mốc 12 giờ",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Còn >=12h được hủy, còn <12h bị chặn."
+    },
+    {
+      "id": "TV2-INT-022",
+      "sheet": "Phoi hop",
+      "row": 28,
+      "title": "Callback cạnh tranh job hết hạn",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không vừa hết hạn vừa chiếm giờ; callback sau hạn không xác nhận."
+    },
+    {
+      "id": "TV2-INT-023",
+      "sheet": "Phoi hop",
+      "row": 29,
+      "title": "HTTP webhook toàn tuyến",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Đúng mã HTTP và DB, không lộ secret."
+    },
+    {
+      "id": "TV2-INT-024",
+      "sheet": "Phoi hop",
+      "row": 30,
+      "title": "Cổng chưa trả kết quả/timeout",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": null,
+      "expected": "Không tự coi timeout là FAILED, không sinh khoản thu không kiểm soát."
+    },
+    {
+      "id": "TV2-INT-025",
+      "sheet": "Phoi hop",
+      "row": 31,
+      "title": "Ghi chú booking theo đặc tả",
+      "implemented": true,
+      "ready": true,
+      "requiresAdapter": "saveNote",
+      "expected": "Nếu đặc tả còn yêu cầu, phải nhập/lưu đúng quyền; thiếu thì ghi thiếu chức năng."
+    }
+  ]
+}

@@ -10,11 +10,11 @@
         <span class="badge badge-green" style="margin-bottom:0.35rem;">Danh mục sân thể thao Đà Nẵng</span>
         <h1 class="section-title">Tìm kiếm &amp; Chọn sân tập luyện</h1>
         <p class="section-subtitle">
-          Lọc nhanh theo bộ môn, khu vực quận/phường và xem lịch trống trực quan của từng sân.
+          Lọc nhanh theo bộ môn, phường và xem lịch trống trực quan của từng sân.
         </p>
       </div>
       <div style="font-weight:700;color:var(--green-800);">
-        Tìm thấy <%= courts.length %> sân phù hợp
+        Tìm thấy <%= total %> sân phù hợp
       </div>
     </div>
 
@@ -45,15 +45,36 @@
       </div>
 
       <div class="filter-item">
-        <label class="form-label" for="search_kv">Khu vực (Quận / Phường)</label>
+        <label class="form-label" for="search_kv">Phường</label>
         <select id="search_kv" name="khuVuc" class="form-control">
           <option value="">Tất cả khu vực trung tâm</option>
-          <option value="Hải Châu" <%= filters.khuVuc === 'Hải Châu' ? 'selected' : '' %>>Quận Hải Châu</option>
-          <option value="Thanh Khê" <%= filters.khuVuc === 'Thanh Khê' ? 'selected' : '' %>>Quận Thanh Khê</option>
-          <option value="Sơn Trà" <%= filters.khuVuc === 'Sơn Trà' ? 'selected' : '' %>>Quận Sơn Trà</option>
+          <% areas.forEach(area => { %>
+            <option value="<%= area.code %>" <%= filters.khuVuc === area.code ? 'selected' : '' %>><%= area.name %></option>
+          <% }); %>
         </select>
       </div>
 
+      <div class="filter-item">
+        <label class="form-label" for="search_day">Ngày xem giá</label>
+        <input class="form-control" type="date" id="search_day" name="ngay" value="<%= filters.day %>">
+      </div>
+      <div class="filter-item">
+        <label class="form-label" for="minPrice">Từ (đ/giờ)</label>
+        <input class="form-control" type="number" id="minPrice" name="minPrice" min="0" value="<%= filters.minPrice ?? '' %>">
+      </div>
+      <div class="filter-item">
+        <label class="form-label" for="maxPrice">Đến (đ/giờ)</label>
+        <input class="form-control" type="number" id="maxPrice" name="maxPrice" min="0" value="<%= filters.maxPrice ?? '' %>">
+      </div>
+      <div class="filter-item">
+        <label class="form-label" for="sort_price">Sắp xếp</label>
+        <select class="form-control" id="sort_price" name="sort">
+          <option value="">Mặc định</option>
+          <option value="price_asc" <%= filters.sort === 'price_asc' ? 'selected' : '' %>>Giá tăng dần</option>
+          <option value="price_desc" <%= filters.sort === 'price_desc' ? 'selected' : '' %>>Giá giảm dần</option>
+        </select>
+      </div>
+      <% if (filters.facilityId) { %><input type="hidden" name="facilityId" value="<%= filters.facilityId %>"><% } %>
       <div style="display:flex;gap:0.5rem;">
         <button type="submit" class="btn btn-primary">Tìm sân</button>
         <a href="/san" class="btn btn-outline">Xóa lọc</a>
@@ -71,14 +92,14 @@
             else if (court.sport_name && court.sport_name.toLowerCase().includes('tennis')) coverClass = 'sport-tennis';
           %>
           <article class="venue-card">
-            <a href="/san/<%= court.id %>" class="venue-cover <%= coverClass %>">
+            <a href="/san/<%= court.id %>?ngay=<%= filters.day %>" class="venue-cover <%= coverClass %>">
               <div class="venue-cover-top">
                 <span class="venue-sport-pill"><%= court.sport_name %></span>
                 <span class="venue-status-pill">● Đang mở cửa</span>
               </div>
               <div class="venue-cover-bottom">
                 <div style="font-size:0.8rem;opacity:0.9;font-weight:600;">
-                  <%= court.district_label ? 'Quận ' + court.district_label : court.ward_name %>
+                  <%= court.ward_name %>
                 </div>
                 <div style="font-size:1.05rem;font-weight:800;">
                   <%= court.facility_name %>
@@ -87,13 +108,13 @@
             </a>
 
             <div class="venue-body">
-              <a href="/san/<%= court.id %>" class="venue-title">
+              <a href="/san/<%= court.id %>?ngay=<%= filters.day %>" class="venue-title">
                 <%= court.name %>
               </a>
 
               <div class="venue-meta">
                 <div>📍 <%= court.facility_address || (court.facility_name + ' · ' + court.ward_name) %></div>
-                <div>🕒 Giờ mở cửa: <strong><%= court.open_hours_label || '05:30 - 23:00' %></strong></div>
+                <div>🕒 Giờ mở cửa: <strong><%= court.open_hours_label || 'Chưa cấu hình' %></strong></div>
               </div>
 
               <% if (court.description) { %>
@@ -118,7 +139,7 @@
               <div>
                 <span style="font-size:0.76rem;color:var(--slate-500);display:block;">Giá thuê theo giờ</span>
                 <span class="court-price">
-                  <% if (court.min_rate) { %>
+                  <% if (court.min_rate !== null) { %>
                     <%= Number(court.min_rate).toLocaleString('vi-VN') %>đ
                     <% if (court.max_rate && Number(court.max_rate) !== Number(court.min_rate)) { %>
                       – <%= Number(court.max_rate).toLocaleString('vi-VN') %>đ
@@ -128,7 +149,7 @@
                   <% } %>
                 </span>
               </div>
-              <a href="/san/<%= court.id %>" class="btn btn-primary btn-sm">
+              <a href="/san/<%= court.id %>?ngay=<%= filters.day %>" class="btn btn-primary btn-sm">
                 Xem lịch &amp; Chi tiết
               </a>
             </div>
@@ -144,6 +165,13 @@
         </div>
       <% } %>
     </div>
+    <% if (pages > 1 || filters.page > 1) { %>
+      <nav class="tv2-inline tv2-pagination" aria-label="Phân trang sân">
+        <% if (filters.page > 1) { %><a class="btn btn-outline" href="<%= pageUrl(Math.min(filters.page - 1, pages)) %>">Trang trước</a><% } %>
+        <span>Trang <%= Math.min(filters.page, pages) %> / <%= pages %></span>
+        <% if (filters.page < pages) { %><a class="btn btn-outline" href="<%= pageUrl(filters.page + 1) %>">Trang sau</a><% } %>
+      </nav>
+    <% } %>
   </div>
 </main>
 
