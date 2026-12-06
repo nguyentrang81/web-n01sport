@@ -18,6 +18,10 @@
       <% if (currentRoles.includes('CUSTOMER') || currentRoles.includes('COACH')) { %>
         <li><a class="nav-link <%= currentPath.startsWith('/tai-khoan/lich-dat') ? 'active' : '' %>" href="/tai-khoan/lich-dat">Lịch đặt của tôi</a></li>
       <% } %>
+      <% if (currentUser) { %>
+        <% const unreadBadge = typeof unreadNotificationCount === 'number' ? unreadNotificationCount : 0; %>
+        <li><a class="nav-link <%= currentPath.startsWith('/tai-khoan/thong-bao') ? 'active' : '' %>" href="/tai-khoan/thong-bao">Thông báo<%= unreadBadge > 0 ? ' (' + unreadBadge + ')' : '' %></a></li>
+      <% } %>
       <%
         const isOwner = currentRoles.includes('OWNER');
         const canManage = isOwner || currentRoles.includes('FACILITY_MANAGER');
@@ -34,12 +38,17 @@
         if (canOperate) {
           operationsLinks.push(
             { label: 'Sự cố sân', href: '/quan-ly/su-co' },
-            { label: 'Tra cứu tại quầy', href: '/le-tan/lich-dat' }
+            { label: 'Tra cứu tại quầy', href: '/le-tan/lich-dat' },
+            { label: 'Bán hàng tại quầy', href: '/le-tan/san-pham', active: currentPath.startsWith('/le-tan/san-pham') || currentPath.startsWith('/le-tan/don-hang') }
           );
         }
 
         if (canManage) {
-          operationsLinks.push({ label: 'Doanh thu', href: '/quan-ly/doanh-thu' });
+          operationsLinks.push(
+            { label: 'Nhân viên', href: '/quan-ly/nhan-vien' },
+            { label: 'Khuyến mãi cơ sở', href: '/quan-ly/khuyen-mai' },
+            { label: 'Doanh thu', href: '/quan-ly/doanh-thu', active: currentPath.startsWith('/quan-ly/doanh-thu') || currentPath.startsWith('/quan-ly/bao-cao/doanh-thu') }
+          );
         }
 
         if (isOwner) {

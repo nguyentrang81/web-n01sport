@@ -1,5 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const payment = require('../models/payment.model');
+const notificationModel = require('../models/notification.model');
 const mock = require('../integrations/payments/sandbox.adapter');
 const booking = require('./booking.service');
 const { httpError } = require('../utils/booking-time');
@@ -25,7 +26,9 @@ async function webhook(body, signature) {
   const transaction = await payment.find(event.id);
   if (!transaction || transaction.provider_ref !== event.reference) throw httpError(404, 'Không tìm thấy giao dịch mô phỏng.');
   try {
-    return await payment.settle(event);
+    const result = await payment.settle(event);
+    await notificationModel.notifyPaymentOutcome(event.id, result?.outcome);
+    return result;
   } catch (error) {
     throw booking.conflict(error);
   }

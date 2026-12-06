@@ -329,6 +329,32 @@ BEGIN
                 'APPROVED', UTC_TIMESTAMP(6), 'Mã thử của dữ liệu mẫu TV2');
     END IF;
 
+    -- 8. Danh mục sản phẩm F&B & phụ trợ bán tại quầy (TV3)
+    INSERT IGNORE INTO products (sku, name, is_active) VALUES
+        ('AQUA_500', 'Nước suối Aquafina 500ml', TRUE),
+        ('REVIVE_500', 'Nước bù khoáng Revive 500ml', TRUE),
+        ('SHUTTLE_YN', 'Ống cầu lông Yonex AS-30 (12 trái)', TRUE),
+        ('GRIP_YN', 'Quấn cán vợt Yonex chính hãng', TRUE);
+
+    INSERT IGNORE INTO facility_inventory (facility_id, product_id, on_hand, unit_price)
+    SELECT f.id, p.id,
+           CASE p.sku
+               WHEN 'AQUA_500' THEN 60
+               WHEN 'REVIVE_500' THEN 45
+               WHEN 'SHUTTLE_YN' THEN 20
+               ELSE 35
+           END,
+           CASE p.sku
+               WHEN 'AQUA_500' THEN 10000
+               WHEN 'REVIVE_500' THEN 15000
+               WHEN 'SHUTTLE_YN' THEN 320000
+               ELSE 25000
+           END
+    FROM facilities f
+    CROSS JOIN products p
+    WHERE f.code IN ('DN_HAICHAU', 'DN_THANHKHE', 'DN_SONTRA')
+      AND p.sku IN ('AQUA_500', 'REVIVE_500', 'SHUTTLE_YN', 'GRIP_YONEX', 'GRIP_YN');
+
     COMMIT;
     SET v_started = FALSE;
     DO RELEASE_LOCK(v_lock_name);

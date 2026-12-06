@@ -5,7 +5,7 @@
   <h1>Lễ tân — tra cứu booking</h1>
   <p>Cơ sở được phép xem: <%= facilities.map(f=>f.name).join(', ') %></p>
   <form method="get" action="/le-tan/lich-dat" class="tv2-inline">
-    <label>Mã booking <input class="form-control" name="q" value="<%= code %>" maxlength="32"></label>
+    <label>Mã booking / QR <input class="form-control" name="q" value="<%= code %>" maxlength="256" placeholder="Mã BK-... hoặc QR"></label>
     <label>Ngày chơi <input class="form-control" type="date" name="ngay" value="<%= day %>"></label>
     <button class="btn btn-primary">Tra cứu</button>
   </form>
@@ -19,10 +19,17 @@
     <% if(b.stopped_at){ %><p>Đã dừng sớm lúc <%= formatDateTime(b.stopped_at) %>. Lý do: <%= b.stop_reason %>. Không hoàn tiền, không trả lượt mã.</p><% } %>
     <% if(unresolved){ %><p>Có sự cố hoặc đề xuất huỷ chưa xử lý. <a href="/quan-ly/su-co">Xử lý sự cố sân</a>.</p><% } %>
     <% if(!unresolved&&['CONFIRMED','CHECKED_IN'].includes(b.status)&&currentRoles.some(r=>['STAFF','FACILITY_MANAGER'].includes(r))){ %>
-    <form method="post" action="/le-tan/lich-dat/<%= b.id %>/<%= b.status==='CONFIRMED'?'check-in':(+new Date()<+b.end_at?'dung-som':'hoan-tat') %>" class="tv2-inline">
+    <%
+      const nowMs = Date.now();
+      const startMs = +new Date(b.start_at);
+      const isNoShowReady = b.status === 'CONFIRMED' && nowMs > startMs + 15 * 60 * 1000;
+      const actionSlug = b.status === 'CONFIRMED' ? (isNoShowReady ? 'vang' : 'check-in') : (nowMs < +new Date(b.end_at) ? 'dung-som' : 'hoan-tat');
+      const buttonLabel = b.status === 'CONFIRMED' ? (isNoShowReady ? 'Ghi nhận khách vắng' : 'Xác nhận nhận sân') : (nowMs < +new Date(b.end_at) ? 'Khách chủ động dừng sớm — tính trọn khung' : 'Hoàn tất lượt chơi');
+    %>
+    <form method="post" action="/le-tan/lich-dat/<%= b.id %>/<%= actionSlug %>" class="tv2-inline">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <label>Lý do / xác nhận của khách <input class="form-control" name="reason" maxlength="1000" required></label>
-      <button class="btn btn-primary"><%= b.status==='CONFIRMED'?'Xác nhận nhận sân':(+new Date()<+b.end_at?'Khách chủ động dừng sớm — tính trọn khung':'Hoàn tất lượt chơi') %></button>
+      <button class="btn <%= isNoShowReady ? 'btn-danger-outline' : 'btn-primary' %>"><%= buttonLabel %></button>
     </form>
     <% } %>
   </article>

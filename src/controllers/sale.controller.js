@@ -1,0 +1,101 @@
+const saleModel = require('../models/sale.model');
+const { conflict } = require('../services/booking.service');
+const { id, httpError } = require('../utils/booking-time');
+
+async function products(req, res) {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+  const facilityId = req.query.facilityId ? id(req.query.facilityId) : null;
+  const data = await saleModel.listProductsAndOrders(req.user.id, { facilityId, q });
+
+  return res.render('reception/sales/products', {
+    pageTitle: 'Bán hàng tại quầy - N01SPORT',
+    ...data,
+    filters: { q, facilityId: facilityId || '' }
+  });
+}
+
+async function createForm(req, res) {
+  const requestedFacilityId = req.query.facilityId ? id(req.query.facilityId) : null;
+  const [{ facilities, products }, customers] = await Promise.all([
+    saleModel.listProductsAndOrders(req.user.id, { facilityId: requestedFacilityId }),
+    saleModel.listCustomers()
+  ]);
+
+  const activeFacilityId = requestedFacilityId || (facilities[0] ? Number(facilities[0].id) : '');
+  const scopedProducts = products.filter((p) => Number(p.facility_id) === Number(activeFacilityId));
+
+  return res.render('reception/sales/form', {
+    pageTitle: 'Tạo đơn bán hàng - N01SPORT',
+    facilities,
+    activeFacilityId,
+    products: scopedProducts,
+    customers,
+    errors: {}
+  });
+}
+
+async function store(req, res) {
+  const facilityId = id(req.body.facility_id);
+  const customerId = req.body.customer_id ? id(req.body.customer_id) : null;
+  const rawQty = req.body.qty && typeof req.body.qty === 'object' ? req.body.qty : {};
+
+  const items = [];
+  for (const [invKey, val] of Object.entries(rawQty)) {
+    const qtyText = String(val || '').trim();
+    if (!qtyText || qtyText === '0') continue;
+    const qty = Number(qtyText);
+    if (!Number.isInteger(qty) || qty < 0) {
+      throw httpError(422, 'Số lượng sản phẩm phải là số nguyên dương.');
+    }
+    if (qty > 0) {
+      items.push({ inventoryId: id(invKey), quantity: qty });
+    }
+  }
+
+  try {
+    const orderId = await saleModel.createOrder({
+      actorId: req.user.id,
+      facilityId,
+      customerId,
+      items
+    });
+    req.setFlash('success', 'Đã tạo đơn bán hàng ở trạng thái Chờ thu tiền (tồn kho chỉ trừ sau khi thu tiền).');
+    return res.redirect(303, `/le-tan/don-hang/${orderId}`);
+  } catch (error) {
+    throw conflict(error);
+  }
+}
+
+async function show(req, res) {
+  const detail = await saleModel.findScopedOrder(req.user.id, id(req.params.id));
+  return res.render('reception/sales/show', {
+    pageTitle: `Đơn bán hàng #${detail.order.id} - N01SPORT`,
+    ...detail
+  });
+}
+
+async function settlePayment(req, res) {
+  const orderId = id(req.params.id);
+  const method = req.body.method === 'CASH' || !req.body.method ? 'CASH' : null;
+  if (!method) throw httpError(422, 'Hiện chỉ hỗ trợ ghi nhận thanh toán tiền mặt (CASH) tại quầy.');
+  try {
+    await saleModel.settleCashPayment(req.user.id, orderId, method);
+  } catch (error) {
+    throw conflict(error);
+  }
+  req.setFlash('success', 'Đã ghi nhận thu tiền mặt và trừ tồn kho thành công.');
+  return res.redirect(303, `/le-tan/don-hang/${orderId}`);
+}
+
+async function cancel(req, res) {
+  const orderId = id(req.params.id);
+  try {
+    await saleModel.cancelPendingOrder(req.user.id, orderId);
+  } catch (error) {
+    throw conflict(error);
+  }
+  req.setFlash('success', 'Đã hủy đơn bán hàng chưa thanh toán.');
+  return res.redirect(303, `/le-tan/don-hang/${orderId}`);
+}
+
+module.exports = { products, createForm, store, show, settlePayment, cancel };

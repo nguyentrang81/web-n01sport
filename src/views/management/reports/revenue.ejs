@@ -1,22 +1,81 @@
 <%- include('../../partials/head') %>
 <%- include('../../partials/header') %>
+<%
+  const activeGroupBy = typeof groupBy !== 'undefined' ? groupBy : 'day';
+  const timeline = typeof periodSeries !== 'undefined' ? periodSeries : [];
+  const courtNetTotal = totals.courtNet ?? totals.net ?? 0;
+  const serviceNetTotal = totals.serviceNet ?? 0;
+%>
 <main class="main-content"><div class="container tv2-stack">
   <%- include('../../partials/flash') %>
-  <h1>Báo cáo doanh thu</h1>
-  <form method="get" class="tv2-inline">
-    <label>Từ ngày <input class="form-control" type="date" name="from" value="<%= from %>" required></label>
-    <label>Đến ngày <input class="form-control" type="date" name="to" value="<%= to %>" required></label>
-    <label>Cơ sở <select class="form-control" name="facilityId"><option value="">Tất cả cơ sở được phép</option><% facilities.forEach(f=>{ %><option value="<%= f.id %>" <%= Number(facilityId)===Number(f.id)?'selected':'' %>><%= f.name %></option><% }); %></select></label>
-    <button class="btn btn-primary">Xem báo cáo</button>
+  <%- include('../../partials/sidebar') %>
+  <div class="section-header">
+    <div>
+      <span class="badge badge-green" style="margin-bottom:0.35rem;">Thống kê tài chính</span>
+      <h1 class="section-title">Báo cáo doanh thu sân &amp; dịch vụ</h1>
+    </div>
+  </div>
+  <form method="get" class="filter-bar">
+    <div class="filter-item">
+      <label class="form-label" for="rev_from">Từ ngày</label>
+      <input id="rev_from" class="form-control" type="date" name="from" value="<%= from %>" required>
+    </div>
+    <div class="filter-item">
+      <label class="form-label" for="rev_to">Đến ngày</label>
+      <input id="rev_to" class="form-control" type="date" name="to" value="<%= to %>" required>
+    </div>
+    <div class="filter-item">
+      <label class="form-label" for="rev_facility">Cơ sở</label>
+      <select id="rev_facility" class="form-control" name="facilityId">
+        <option value="">Tất cả cơ sở được phép</option>
+        <% facilities.forEach(f=>{ %><option value="<%= f.id %>" <%= Number(facilityId)===Number(f.id)?'selected':'' %>><%= f.name %></option><% }); %>
+      </select>
+    </div>
+    <div class="filter-item">
+      <label class="form-label" for="rev_group">Nhóm theo kỳ</label>
+      <select id="rev_group" class="form-control" name="groupBy">
+        <option value="day" <%= activeGroupBy==='day'?'selected':'' %>>Theo ngày</option>
+        <option value="month" <%= activeGroupBy==='month'?'selected':'' %>>Theo tháng</option>
+      </select>
+    </div>
+    <div><button class="btn btn-primary">Xem báo cáo</button></div>
   </form>
-  <p><%= basis %>. Thu ròng = đã thu hợp lệ − đã hoàn thành công. Tiền hoàn đang chờ hiển thị riêng.</p>
-  <section class="card tv2-stack">
-    <p>Đã thu: <strong><%= money(totals.collected) %></strong> · Đã hoàn thành công: <strong><%= money(totals.refunded) %></strong></p>
-    <h2>Thu ròng: <%= money(totals.net) %></h2>
-    <p>Đã duyệt, đang chờ hoàn (theo ngày duyệt trong kỳ): <%= money(totals.pending) %></p>
-  </section>
-  <div class="card table-wrap"><table class="data-table"><thead><tr><th>Cơ sở</th><th>Đã thu</th><th>Đã hoàn</th><th>Thu ròng</th><th>Đang chờ hoàn</th></tr></thead><tbody>
-    <% rows.forEach(r=>{ %><tr><td><%= r.name %></td><td><%= money(r.collected) %></td><td><%= money(r.refunded) %></td><td><%= money(r.net) %></td><td><%= money(r.pending) %></td></tr><% }); %>
-  </tbody></table></div>
+  <p style="font-size:0.88rem;color:var(--slate-600);"><%= basis %>. Thu ròng = đã thu hợp lệ − đã hoàn thành công. Tiền cọc và hoàn đang chờ xử lý không tính giảm trừ trực tiếp.</p>
+  <div class="stats-grid" style="margin-bottom:0;">
+    <div class="stat-card">
+      <span class="stat-label">Doanh thu sân ròng</span>
+      <span class="stat-value"><%= money(courtNetTotal) %></span>
+      <span style="font-size:0.82rem;color:var(--slate-500);">Đã thu <%= money(totals.courtCollected ?? totals.collected) %> · Hoàn <%= money(totals.courtRefunded ?? totals.refunded) %></span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Doanh thu dịch vụ (F&amp;B / phụ trợ)</span>
+      <span class="stat-value"><%= money(serviceNetTotal) %></span>
+      <span style="font-size:0.82rem;color:var(--slate-500);">Bán hàng: <%= money(totals.saleNet ?? 0) %></span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Tổng thu ròng toàn kỳ</span>
+      <span class="stat-value"><%= money(totals.net) %></span>
+      <span style="font-size:0.82rem;color:var(--slate-500);">Đã thu: <%= money(totals.collected) %> · Đã hoàn: <%= money(totals.refunded) %></span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Đã duyệt, đang chờ hoàn</span>
+      <span class="stat-value" style="color:var(--amber-600);"><%= money(totals.pending) %></span>
+      <span style="font-size:0.82rem;color:var(--slate-500);">Theo ngày duyệt trong kỳ</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Chi tiết theo cơ sở</h2></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Cơ sở</th><th>Doanh thu sân</th><th>Doanh thu dịch vụ</th><th>Đã thu</th><th>Đã hoàn</th><th>Thu ròng</th><th>Đang chờ hoàn</th></tr></thead><tbody>
+      <% rows.forEach(r=>{ %><tr><td><strong><%= r.name %></strong></td><td><%= money(r.courtNet ?? r.net) %></td><td><%= money(r.serviceNet ?? 0) %></td><td><%= money(r.collected) %></td><td><%= money(r.refunded) %></td><td><strong><%= money(r.net) %></strong></td><td><%= money(r.pending) %></td></tr><% }); %>
+      <% if (!rows.length) { %><tr><td colspan="7" style="text-align:center;color:var(--slate-500);">Chưa có dữ liệu doanh thu theo cơ sở trong kỳ.</td></tr><% } %>
+    </tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Doanh thu theo <%= activeGroupBy === 'month' ? 'tháng' : 'ngày' %></h2></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th><%= activeGroupBy === 'month' ? 'Tháng' : 'Ngày' %></th><th>Doanh thu sân</th><th>Doanh thu dịch vụ</th><th>Đã thu</th><th>Đã hoàn</th><th>Tổng thu ròng</th></tr></thead><tbody>
+      <% timeline.forEach(item=>{ %><tr><td><strong><%= item.period %></strong></td><td><%= money(item.courtNet) %></td><td><%= money(item.serviceNet) %></td><td><%= money(item.collected) %></td><td><%= money(item.refunded) %></td><td><strong><%= money(item.net) %></strong></td></tr><% }); %>
+      <% if (!timeline.length) { %><tr><td colspan="6" style="text-align:center;color:var(--slate-500);">Chưa có phát sinh thu/hoàn trong khoảng thời gian đã chọn.</td></tr><% } %>
+    </tbody></table></div>
+  </div>
 </div></main>
 <%- include('../../partials/footer') %>

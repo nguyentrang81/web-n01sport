@@ -1,4 +1,5 @@
 const refund = require('../models/refund.model');
+const notificationModel = require('../models/notification.model');
 const mock = require('../integrations/payments/sandbox.adapter');
 const booking = require('./booking.service');
 const { httpError } = require('../utils/booking-time');
@@ -21,7 +22,9 @@ async function webhook(body, signature) {
   const row = await refund.find(event.id);
   if (!row?.attempt_key.startsWith('tv2:refund:')) throw httpError(404, 'Không tìm thấy yêu cầu hoàn mô phỏng.');
   try {
-    return await refund.settle(event);
+    const result = await refund.settle(event);
+    await notificationModel.notifyRefundOutcome(event.id, event.success);
+    return result;
   } catch (error) {
     throw booking.conflict(error);
   }

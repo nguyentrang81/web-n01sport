@@ -8,6 +8,8 @@ const { ROLES } = require('../constants/roles');
 
 const bookings = require('../controllers/booking.controller');
 const incidents = require('../controllers/incident.controller');
+const promotions = require('../controllers/promotion.controller');
+const employees = require('../controllers/employee.controller');
 
 const router = express.Router();
 const managerOnly = [requireAuth, requireRole(ROLES.FACILITY_MANAGER), facilityScope];
@@ -43,5 +45,16 @@ router.post('/quan-ly/su-co', requireAuth, requireRole(ROLES.STAFF), incidents.r
 router.post('/quan-ly/su-co/chan-truc-tiep', ...managerOnly, incidents.blockDirect);
 router.post('/quan-ly/su-co/:id/de-xuat-huy', ...managerOnly, incidents.propose);
 router.post('/quan-ly/su-co/:id/:action', ...requireManagementAccess, incidents.change);
+
+// Phân hệ 06: Đề xuất / Quản lý khuyến mãi cơ sở (TV3)
+router.get('/quan-ly/khuyen-mai', ...requireManagementAccess, promotions.managementList);
+router.get('/quan-ly/khuyen-mai/them', ...requireManagementAccess, promotions.createForm);
+router.post('/quan-ly/khuyen-mai', ...requireManagementAccess, promotions.store);
+
+// Phân hệ 05: Quản lý nhân sự & phân công Lễ tân cơ sở (TV3)
+router.get('/quan-ly/nhan-vien', ...requireManagementAccess, employees.index);
+router.get('/quan-ly/nhan-vien/them', ...requireManagementAccess, employees.createForm);
+router.post('/quan-ly/nhan-vien', ...requireManagementAccess, employees.store);
+router.post('/quan-ly/nhan-vien/:id/phan-cong', ...requireManagementAccess, employees.assign);
 
 module.exports = router;

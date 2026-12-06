@@ -1,0 +1,114 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+    <%- include('../../partials/sidebar') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;"><%= isOwner ? 'Chủ hệ thống · Tạo khuyến mãi' : 'Quản lý cơ sở · Đề xuất khuyến mãi' %></span>
+        <h1 class="section-title"><%= isOwner ? 'Tạo chương trình khuyến mãi mới' : 'Đề xuất chương trình khuyến mãi' %></h1>
+        <p class="section-subtitle">
+          <%= isOwner ? 'Khuyến mãi do Chủ hệ thống tạo có hiệu lực ngay.' : 'Đề xuất sẽ ở trạng thái Chờ duyệt cho đến khi Chủ hệ thống phê duyệt.' %>
+        </p>
+      </div>
+      <a href="/quan-ly/khuyen-mai" class="btn btn-outline">← Quay lại danh sách</a>
+    </div>
+
+    <div class="card" style="max-width:860px;margin:0 auto;width:100%;">
+      <% if (errors && errors.general) { %>
+        <div class="alert alert-error"><span><%= errors.general %></span></div>
+      <% } %>
+
+      <form method="post" action="/quan-ly/khuyen-mai" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="promo_facility">Cơ sở áp dụng</label>
+            <select id="promo_facility" name="facility_id" class="form-control <%= errors.facility_id ? 'is-invalid' : '' %>">
+              <% if (isOwner) { %>
+                <option value="" <%= !formData.facility_id ? 'selected' : '' %>>Toàn hệ thống</option>
+              <% } %>
+              <% facilities.forEach(f => { %>
+                <option value="<%= f.id %>" <%= String(formData.facility_id) === String(f.id) ? 'selected' : '' %>><%= f.name %></option>
+              <% }); %>
+            </select>
+            <% if (errors.facility_id) { %><div class="field-error"><%= errors.facility_id %></div><% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="promo_code">Mã khuyến mãi <span class="required">*</span></label>
+            <input id="promo_code" name="code" class="form-control <%= errors.code ? 'is-invalid' : '' %>" value="<%= formData.code %>" placeholder="Ví dụ: HAICHAU15" required />
+            <% if (errors.code) { %><div class="field-error"><%= errors.code %></div><% } %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="promo_name">Tên chương trình <span class="required">*</span></label>
+          <input id="promo_name" name="name" class="form-control <%= errors.name ? 'is-invalid' : '' %>" value="<%= formData.name %>" placeholder="Ví dụ: Ưu đãi 15% đặt sân cuối tuần" required />
+          <% if (errors.name) { %><div class="field-error"><%= errors.name %></div><% } %>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="promo_type">Loại giảm giá <span class="required">*</span></label>
+            <select id="promo_type" name="discount_type" class="form-control <%= errors.discount_type ? 'is-invalid' : '' %>">
+              <option value="PERCENT" <%= formData.discount_type === 'PERCENT' ? 'selected' : '' %>>Giảm theo phần trăm (%)</option>
+              <option value="FIXED" <%= formData.discount_type === 'FIXED' ? 'selected' : '' %>>Giảm số tiền cố định (VND)</option>
+            </select>
+            <% if (errors.discount_type) { %><div class="field-error"><%= errors.discount_type %></div><% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="promo_val">Giá trị giảm <span class="required">*</span></label>
+            <input id="promo_val" type="number" step="1" min="1" name="discount_value" class="form-control <%= errors.discount_value ? 'is-invalid' : '' %>" value="<%= formData.discount_value %>" required />
+            <% if (errors.discount_value) { %><div class="field-error"><%= errors.discount_value %></div><% } %>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="promo_min">Đơn tối thiểu (VND)</label>
+            <input id="promo_min" type="number" min="0" step="1000" name="min_subtotal" class="form-control <%= errors.min_subtotal ? 'is-invalid' : '' %>" value="<%= formData.min_subtotal %>" />
+            <% if (errors.min_subtotal) { %><div class="field-error"><%= errors.min_subtotal %></div><% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="promo_limit">Giới hạn lượt sử dụng (để trống = không giới hạn)</label>
+            <input id="promo_limit" type="number" min="1" step="1" name="usage_limit" class="form-control <%= errors.usage_limit ? 'is-invalid' : '' %>" value="<%= formData.usage_limit %>" />
+            <% if (errors.usage_limit) { %><div class="field-error"><%= errors.usage_limit %></div><% } %>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="promo_start">Bắt đầu áp dụng (giờ VN) <span class="required">*</span></label>
+            <input id="promo_start" type="datetime-local" name="starts_at" class="form-control <%= errors.starts_at ? 'is-invalid' : '' %>" value="<%= formData.starts_at %>" required />
+            <% if (errors.starts_at) { %><div class="field-error"><%= errors.starts_at %></div><% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="promo_end">Kết thúc áp dụng (giờ VN) <span class="required">*</span></label>
+            <input id="promo_end" type="datetime-local" name="ends_at" class="form-control <%= errors.ends_at ? 'is-invalid' : '' %>" value="<%= formData.ends_at %>" required />
+            <% if (errors.ends_at) { %><div class="field-error"><%= errors.ends_at %></div><% } %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="promo_note">Ghi chú đề xuất</label>
+          <input id="promo_note" name="decision_note" class="form-control" value="<%= formData.decision_note %>" maxlength="1000" />
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:0.75rem;">
+          <a href="/quan-ly/khuyen-mai" class="btn btn-outline">Hủy</a>
+          <button class="btn btn-primary"><%= isOwner ? 'Tạo & Kích hoạt' : 'Gửi đề xuất duyệt' %></button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

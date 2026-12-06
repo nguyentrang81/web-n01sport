@@ -23,6 +23,7 @@ router.get('/chu-he-thong/hoan-tien', ...requireOwnerAccess, refunds.list);
 router.get('/chu-he-thong/khuyen-mai', ...requireOwnerAccess, promotions.list);
 router.post('/chu-he-thong/khuyen-mai/:id/duyet', ...requireOwnerAccess, promotions.decide);
 router.post('/chu-he-thong/chuong-trinh/:id/bat-tat', ...requireOwnerAccess, promotions.toggle);
+router.post('/chu-he-thong/khuyen-mai/:id/trang-thai', ...requireOwnerAccess, promotions.toggle);
 router.post('/chu-he-thong/hoan-tien/:id/duyet', ...requireOwnerAccess, refunds.decide);
 router.post('/chu-he-thong/hoan-tien/:id/thu-lai', ...requireOwnerAccess, refunds.retry);
 router.post('/chu-he-thong/doi-soat/:id/hoan-tien', ...requireOwnerAccess, refunds.reconcile);

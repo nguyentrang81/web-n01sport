@@ -1,0 +1,89 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../partials/flash') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Tài khoản · Hộp thư thông báo</span>
+        <h1 class="section-title">Thông báo đặt sân &amp; thanh toán</h1>
+        <p class="section-subtitle">
+          Theo dõi cập nhật giữ chỗ, xác nhận thanh toán, hủy lịch và hoàn tiền của bạn (còn <strong><%= unreadCount %></strong> chưa đọc).
+        </p>
+      </div>
+      <div class="tv2-inline">
+        <a href="/tai-khoan/thong-bao<%= unreadOnly ? '' : '?chua_doc=1' %>" class="btn btn-outline btn-sm">
+          <%= unreadOnly ? 'Xem tất cả' : 'Chỉ xem chưa đọc' %>
+        </a>
+        <% if (unreadCount > 0) { %>
+          <form method="post" action="/tai-khoan/thong-bao/doc-tat-ca">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button class="btn btn-primary btn-sm">Đánh dấu tất cả đã đọc</button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+
+    <% const kindLabels = {
+      BOOKING_HELD: 'Giữ sân',
+      BOOKING_CONFIRMED: 'Xác nhận lịch',
+      BOOKING_SELF_CANCELLED: 'Hủy lịch',
+      BOOKING_CANCELLED: 'Hủy do sự cố',
+      BOOKING_CHECKED_IN: 'Nhận sân',
+      BOOKING_COMPLETED: 'Hoàn tất',
+      BOOKING_NO_SHOW: 'Vắng mặt',
+      PAYMENT_SUCCEEDED: 'Thanh toán thành công',
+      PAYMENT_FAILED: 'Thanh toán thất bại',
+      PAYMENT_LATE: 'Chờ đối soát',
+      REFUND_SUCCEEDED: 'Hoàn tiền thành công'
+    }; %>
+
+    <% if (!notifications.length) { %>
+      <div class="card" style="text-align:center;padding:2.5rem;">
+        <p style="color:var(--slate-500);margin-bottom:1rem;">
+          <%= unreadOnly ? 'Bạn không có thông báo nào chưa đọc.' : 'Bạn chưa có thông báo nào trong hộp thư.' %>
+        </p>
+        <a href="/san" class="btn btn-primary">Tìm &amp; Đặt sân</a>
+      </div>
+    <% } else { %>
+      <div class="tv2-stack">
+        <% notifications.forEach(item => { %>
+          <article class="card tv2-stack" style="<%= item.read_at ? 'opacity:0.85;' : 'border-color:var(--green-400);' %>">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;">
+              <div>
+                <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.3rem;">
+                  <span class="badge <%= item.read_at ? 'badge-slate' : 'badge-green' %>">
+                    <%= kindLabels[item.kind] || item.kind %>
+                  </span>
+                  <% if (!item.read_at) { %>
+                    <span class="badge badge-lime">Mới</span>
+                  <% } %>
+                  <small style="color:var(--slate-500);"><%= formatDateTime(item.sent_at || item.created_at) %></small>
+                </div>
+                <h2 style="font-size:1.08rem;font-weight:800;color:var(--slate-900);"><%= item.title %></h2>
+              </div>
+              <div class="tv2-inline">
+                <% if (item.booking_id) { %>
+                  <a href="/tai-khoan/lich-dat/<%= item.booking_id %>" class="btn btn-outline btn-sm">
+                    Xem lịch <%= item.booking_code || ('#' + item.booking_id) %>
+                  </a>
+                <% } %>
+                <% if (!item.read_at) { %>
+                  <form method="post" action="/tai-khoan/thong-bao/<%= item.id %>/doc">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <button class="btn btn-primary btn-sm">Đã đọc</button>
+                  </form>
+                <% } %>
+              </div>
+            </div>
+            <p style="color:var(--slate-700);"><%= item.body %></p>
+          </article>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,122 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Lễ tân · Dịch vụ F&amp;B &amp; Phụ trợ</span>
+        <h1 class="section-title">Danh mục sản phẩm &amp; Đơn bán hàng</h1>
+        <p class="section-subtitle">
+          Cơ sở được phép thao tác: <%= facilities.map(f => f.name).join(', ') %>
+        </p>
+      </div>
+      <div class="tv2-inline">
+        <a href="/le-tan/lich-dat" class="btn btn-outline">Lịch đặt tại quầy</a>
+        <a href="/le-tan/don-hang/them<%= filters.facilityId ? '?facilityId=' + filters.facilityId : '' %>" class="btn btn-primary">+ Tạo đơn bán hàng</a>
+      </div>
+    </div>
+
+    <form method="get" action="/le-tan/san-pham" class="filter-bar">
+      <div class="filter-item" style="flex:1.4;">
+        <label class="form-label" for="sale_q">Tìm theo tên hoặc mã SKU</label>
+        <input id="sale_q" name="q" class="form-control" value="<%= filters.q %>" placeholder="Ví dụ: nước, cầu, quấn cán..." />
+      </div>
+      <div class="filter-item">
+        <label class="form-label" for="sale_fac">Cơ sở</label>
+        <select id="sale_fac" name="facilityId" class="form-control">
+          <option value="">Tất cả cơ sở được phân công</option>
+          <% facilities.forEach(f => { %>
+            <option value="<%= f.id %>" <%= String(filters.facilityId) === String(f.id) ? 'selected' : '' %>><%= f.name %></option>
+          <% }); %>
+        </select>
+      </div>
+      <div class="tv2-inline">
+        <button class="btn btn-primary">Lọc</button>
+        <a href="/le-tan/san-pham" class="btn btn-outline">Xóa lọc</a>
+      </div>
+    </form>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Sản phẩm đang bán tại cơ sở</h2>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Sản phẩm</th>
+              <th>Cơ sở</th>
+              <th>Đơn giá</th>
+              <th>Tồn kho</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% products.forEach(p => { %>
+              <tr>
+                <td><code><%= p.sku %></code></td>
+                <td><strong><%= p.product_name %></strong></td>
+                <td><%= p.facility_name %></td>
+                <td><strong><%= money(p.unit_price) %></strong></td>
+                <td>
+                  <span class="badge <%= Number(p.on_hand) > 0 ? 'badge-green' : 'badge-slate' %>">
+                    <%= p.on_hand %>
+                  </span>
+                </td>
+              </tr>
+            <% }); %>
+            <% if (!products.length) { %>
+              <tr><td colspan="5" style="text-align:center;color:var(--slate-500);">Chưa có sản phẩm phù hợp.</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Đơn bán hàng gần đây</h2>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã đơn</th>
+              <th>Cơ sở</th>
+              <th>Khách hàng</th>
+              <th>Tổng tiền</th>
+              <th>Trạng thái</th>
+              <th>Thời điểm</th>
+              <th>Chi tiết</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% orders.forEach(o => { %>
+              <tr>
+                <td><strong>#<%= o.id %></strong></td>
+                <td><%= o.facility_name %></td>
+                <td><%= o.customer_name || 'Khách lẻ tại quầy' %></td>
+                <td><strong><%= money(o.total_amount) %></strong></td>
+                <td>
+                  <span class="badge <%= o.status === 'PAID' ? 'badge-green' : o.status === 'PENDING' ? 'badge-lime' : 'badge-slate' %>">
+                    <%= ({ PENDING: 'Chờ thu tiền', PAID: 'Đã thanh toán', CANCELLED: 'Đã hủy' })[o.status] || o.status %>
+                  </span>
+                </td>
+                <td><%= formatDateTime(o.created_at) %></td>
+                <td><a href="/le-tan/don-hang/<%= o.id %>" class="btn btn-outline btn-sm">Mở đơn</a></td>
+              </tr>
+            <% }); %>
+            <% if (!orders.length) { %>
+              <tr><td colspan="7" style="text-align:center;color:var(--slate-500);">Chưa có đơn bán hàng nào.</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>
