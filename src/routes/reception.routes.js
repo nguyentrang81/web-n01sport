@@ -6,6 +6,7 @@ const reception=require('../controllers/reception.controller');
 const reports=require('../controllers/report.controller');
 const sales=require('../controllers/sale.controller');
 const notificationModel=require('../models/notification.model');
+const {emitBookingCompletedSafe}=require('../events/loyalty.events');
 const {id}=require('../utils/booking-time');
 const router=express.Router();
 const access=[requireAuth,requireRole(ROLES.STAFF,ROLES.FACILITY_MANAGER,ROLES.OWNER)];
@@ -26,6 +27,9 @@ async function notifyReceptionAction(req, res) {
   const cfg = actionMap[req.params.action];
   if (cfg) {
     await notificationModel.notifyBookingStatus(bookingId, cfg.kind, cfg.title, cfg.body);
+  }
+  if (req.params.action === 'hoan-tat' || req.params.action === 'dung-som') {
+    await emitBookingCompletedSafe({ bookingId, actorId: req.user?.id || null });
   }
   if (redirectArgs) return res.redirect(...redirectArgs);
   return undefined;

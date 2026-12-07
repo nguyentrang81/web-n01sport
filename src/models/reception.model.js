@@ -13,14 +13,15 @@ async function facilities(userId){
         AND a.starts_at<=UTC_TIMESTAMP(6) AND (a.ends_at IS NULL OR a.ends_at>UTC_TIMESTAMP(6)))) ORDER BY f.id`,[userId,userId,userId,userId]);
   return rows;
 }
-async function list(userId,{code='',day='',bookingId=null}={}){
+async function list(userId,{code='',customer='',day='',bookingId=null}={}){
   const scope=await facilities(userId);if(!scope.length)throw httpError(403,'Bạn chưa được phân công lễ tân hoặc quản lý tại cơ sở.');
   const params=scope.map(f=>f.id),conditions=[`c.facility_id IN (${scope.map(()=>'?').join(',')})`];
   if(code){conditions.push('b.code=?');params.push(code);}
+  if(customer){const kw=`%${customer}%`;conditions.push('(cu.full_name LIKE ? OR COALESCE(cu.phone,\'\') LIKE ?)');params.push(kw,kw);}
   if(bookingId){conditions.push('b.id=?');params.push(bookingId);}
   if(day&&!code&&!bookingId){conditions.push('b.start_at>=TIMESTAMP(?)-INTERVAL 7 HOUR AND b.start_at<TIMESTAMP(?)+INTERVAL 17 HOUR');params.push(day,day);}
   const [rows]=await pool.execute(`SELECT b.id,b.code,b.status,b.start_at,b.end_at,b.amount_due,b.operations_note,
-    c.name AS court_name,c.facility_id,f.name AS facility_name,cu.full_name AS customer_name,
+    c.name AS court_name,c.facility_id,f.name AS facility_name,cu.full_name AS customer_name,cu.phone AS customer_phone,
     s.stopped_at,s.reason AS stop_reason,
     EXISTS(SELECT 1 FROM booking_cancellation_requests q WHERE q.booking_id=b.id AND q.status='PENDING') AS cancellation_pending,
     EXISTS(SELECT 1 FROM court_blocks cb WHERE cb.court_id=b.court_id AND cb.incident_id IS NOT NULL

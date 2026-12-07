@@ -2,7 +2,19 @@ const pool = require('../config/database');
 const receptionModel = require('./reception.model');
 const { httpError } = require('../utils/booking-time');
 
-async function listProductsAndOrders(userId, { facilityId = null, q = '' } = {}) {
+const PRODUCT_TYPE_LABELS = {
+  DRINK: 'Đồ uống & Giải khát',
+  ACCESSORY: 'Phụ kiện & Dụng cụ'
+};
+
+function classifyProductType(row = {}) {
+  const text = `${row.sku || ''} ${row.product_name || row.name || ''}`.toLowerCase();
+  return /(aqua|revive|water|drink|nước|trà|cà phê|cafe|sữa|coca|pepsi|pocari|sting)/.test(text)
+    ? 'DRINK'
+    : 'ACCESSORY';
+}
+
+async function listProductsAndOrders(userId, { facilityId = null, q = '', productType = '' } = {}) {
   const facilities = await receptionModel.facilities(userId);
   if (!facilities.length) {
     throw httpError(403, 'Bạn chưa được phân công lễ tân hoặc quản lý tại cơ sở.');
@@ -49,7 +61,15 @@ async function listProductsAndOrders(userId, { facilityId = null, q = '' } = {})
     )
   ]);
 
-  return { facilities, products, orders };
+  const normalizedType = Object.hasOwn(PRODUCT_TYPE_LABELS, productType) ? productType : '';
+  const enrichedProducts = products
+    .map((p) => {
+      const type = classifyProductType(p);
+      return { ...p, product_type: type, product_type_label: PRODUCT_TYPE_LABELS[type] };
+    })
+    .filter((p) => !normalizedType || p.product_type === normalizedType);
+
+  return { facilities, products: enrichedProducts, orders };
 }
 
 async function listCustomers() {
@@ -212,6 +232,8 @@ async function cancelPendingOrder(userId, orderId) {
 }
 
 module.exports = {
+  PRODUCT_TYPE_LABELS,
+  classifyProductType,
   listProductsAndOrders,
   listCustomers,
   createOrder,

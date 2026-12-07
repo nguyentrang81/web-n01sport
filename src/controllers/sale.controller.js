@@ -5,12 +5,13 @@ const { id, httpError } = require('../utils/booking-time');
 async function products(req, res) {
   const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
   const facilityId = req.query.facilityId ? id(req.query.facilityId) : null;
-  const data = await saleModel.listProductsAndOrders(req.user.id, { facilityId, q });
+  const productType = ['DRINK', 'ACCESSORY'].includes(req.query.productType) ? req.query.productType : '';
+  const data = await saleModel.listProductsAndOrders(req.user.id, { facilityId, q, productType });
 
   return res.render('reception/sales/products', {
     pageTitle: 'Bán hàng tại quầy - N01SPORT',
     ...data,
-    filters: { q, facilityId: facilityId || '' }
+    filters: { q, facilityId: facilityId || '', productType }
   });
 }
 

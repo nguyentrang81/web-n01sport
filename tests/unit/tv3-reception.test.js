@@ -108,3 +108,78 @@ test('reception controller extracts booking code from JSON QR payload', async ()
     delete require.cache[require.resolve('../../src/controllers/reception.controller')];
   }
 });
+
+test('reception controller searches by customer query and loyalty event emits once without crediting points', async () => {
+  let receivedOpts = null;
+  const receptionModelPath = require.resolve('../../src/models/reception.model');
+  const prevRec = require.cache[receptionModelPath];
+  require.cache[receptionModelPath] = {
+    exports: {
+      async list(userId, opts) {
+        receivedOpts = opts;
+        return { rows: [], facilities: [{ id: 1, name: 'HC' }] };
+      }
+    }
+  };
+  delete require.cache[require.resolve('../../src/controllers/reception.controller')];
+  const controller = require('../../src/controllers/reception.controller');
+  try {
+    await controller.list(
+      { user: { id: 4 }, query: { khach: 'Đặng Quang', format: 'json' } },
+      { json() {} }
+    );
+    assert.equal(receivedOpts.customer, 'Đặng Quang');
+    assert.equal(receivedOpts.day, '');
+  } finally {
+    if (prevRec) require.cache[receptionModelPath] = prevRec; else delete require.cache[receptionModelPath];
+    delete require.cache[require.resolve('../../src/controllers/reception.controller')];
+  }
+
+  let auditCount = 0;
+  let alreadyExists = false;
+  const dbPath = require.resolve('../../src/config/database');
+  const loyaltyPath = require.resolve('../../src/events/loyalty.events');
+  const prevDb = require.cache[dbPath];
+  require.cache[dbPath] = {
+    exports: {
+      async execute(sql) {
+        if (sql.includes('FROM bookings b')) {
+          return [[{ id: 88, code: 'BK-88', customer_id: 6, amount_due: 130000, status: 'COMPLETED', facility_id: 1 }]];
+        }
+        if (sql.includes("action = 'LOYALTY_EARN_EVENT'")) {
+          return [alreadyExists ? [{ id: 500 }] : []];
+        }
+        if (sql.includes('INSERT INTO audit_logs')) {
+          auditCount++;
+          alreadyExists = true;
+          return [{ insertId: 500 }];
+        }
+        if (sql.includes('loyalty_accounts')) {
+          throw new Error('MVP must not mutate loyalty_accounts');
+        }
+        return [[]];
+      }
+    }
+  };
+  delete require.cache[loyaltyPath];
+  const { loyaltyBus, emitBookingCompletedForLoyalty } = require('../../src/events/loyalty.events');
+  const events = [];
+  const listener = (ev) => events.push(ev);
+  loyaltyBus.on('booking.completed', listener);
+  try {
+    const first = await emitBookingCompletedForLoyalty({ bookingId: 88, actorId: 4 });
+    assert.equal(first.emitted, true);
+    assert.equal(first.deduplicated, false);
+    assert.equal(first.payload.loyaltyPointsCredited, 0);
+    assert.equal(first.payload.estimatedPoints, 13);
+
+    const second = await emitBookingCompletedForLoyalty({ bookingId: 88, actorId: 4 });
+    assert.equal(second.deduplicated, true);
+    assert.equal(auditCount, 1);
+    assert.equal(events.length, 2);
+  } finally {
+    loyaltyBus.off('booking.completed', listener);
+    if (prevDb) require.cache[dbPath] = prevDb; else delete require.cache[dbPath];
+    delete require.cache[loyaltyPath];
+  }
+});

@@ -161,4 +161,46 @@ test('reception sales views render cleanly and escape user text', async () => {
   });
   assert.ok(showHtml.includes('action="/le-tan/don-hang/77/thu-tien"'));
   assert.ok(showHtml.includes('Xác nhận thu tiền mặt'));
+  assert.ok(productsHtml.includes('name="productType"'));
+});
+
+test('saleModel filters products by productType (DRINK vs ACCESSORY)', async () => {
+  const dbPath = require.resolve('../../src/config/database');
+  const receptionPath = require.resolve('../../src/models/reception.model');
+  const saleModelPath = require.resolve('../../src/models/sale.model');
+  const prevDb = require.cache[dbPath];
+  const prevReception = require.cache[receptionPath];
+
+  require.cache[dbPath] = {
+    exports: {
+      async execute(sql) {
+        if (sql.includes('FROM facility_inventory fi')) {
+          return [[
+            { inventory_id: 1, facility_id: 1, sku: 'AQUA_500', product_name: 'Nước suối Aquafina', unit_price: 10000, on_hand: 20, facility_name: 'HC' },
+            { inventory_id: 2, facility_id: 1, sku: 'SHUTTLE_YN', product_name: 'Ống cầu lông Yonex', unit_price: 320000, on_hand: 10, facility_name: 'HC' }
+          ]];
+        }
+        return [[]];
+      }
+    }
+  };
+  require.cache[receptionPath] = { exports: { async facilities() { return [{ id: 1, name: 'HC' }]; } } };
+  delete require.cache[saleModelPath];
+  const saleModel = require('../../src/models/sale.model');
+
+  try {
+    const drinks = await saleModel.listProductsAndOrders(4, { productType: 'DRINK' });
+    assert.equal(drinks.products.length, 1);
+    assert.equal(drinks.products[0].sku, 'AQUA_500');
+    assert.equal(drinks.products[0].product_type, 'DRINK');
+
+    const accessories = await saleModel.listProductsAndOrders(4, { productType: 'ACCESSORY' });
+    assert.equal(accessories.products.length, 1);
+    assert.equal(accessories.products[0].sku, 'SHUTTLE_YN');
+    assert.equal(accessories.products[0].product_type, 'ACCESSORY');
+  } finally {
+    if (prevDb) require.cache[dbPath] = prevDb; else delete require.cache[dbPath];
+    if (prevReception) require.cache[receptionPath] = prevReception; else delete require.cache[receptionPath];
+    delete require.cache[saleModelPath];
+  }
 });

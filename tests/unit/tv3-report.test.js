@@ -46,6 +46,12 @@ test('report model separates court revenue, service revenue and period timeline'
     assert.equal(res.periodSeries[0].period, '2026-12-06');
     assert.equal(res.periodSeries[0].courtNet, 110000);
     assert.equal(res.periodSeries[0].serviceNet, 45000);
+
+    const saleOnly = await reportModel.revenue({}, { facilityId: 1, from: '2026-12-01', to: '2026-12-06', groupBy: 'day', serviceType: 'SALE' });
+    assert.equal(saleOnly.totals.courtNet, 0);
+    assert.equal(saleOnly.totals.serviceNet, 45000);
+    assert.equal(saleOnly.totals.net, 45000);
+    assert.equal(saleOnly.totals.pending, 0);
   } finally {
     if (prevDb) require.cache[dbPath] = prevDb; else delete require.cache[dbPath];
     if (prevFac) require.cache[facPath] = prevFac; else delete require.cache[facPath];
@@ -74,5 +80,7 @@ test('revenue view renders separated court/service columns and daily/monthly tim
   });
   assert.ok(html.includes('Doanh thu sân ròng'));
   assert.ok(html.includes('Doanh thu dịch vụ'));
+  assert.ok(html.includes('Biểu đồ doanh thu'));
+  assert.ok(html.includes('name="serviceType"'));
   assert.ok(html.includes('2026-12'));
 });

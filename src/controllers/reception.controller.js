@@ -4,15 +4,17 @@ async function list(req,res){
   let code=typeof req.query.q==='string'?req.query.q.trim():'';
   if(code.startsWith('{')){try{const parsed=JSON.parse(code);if(typeof parsed?.booking==='string')code=parsed.booking.trim();}catch{}}
   if(code&&!/^[A-Za-z0-9_-]{1,32}$/.test(code))throw httpError(422,'Mã booking không hợp lệ.');
-  const day=req.query.ngay?dateKey(req.query.ngay):today();
-  const data=await reception.list(req.user.id,{code,day});
+  const customer=typeof req.query.khach==='string'?req.query.khach.trim().slice(0,100):'';
+  const hasDayParam=typeof req.query.ngay==='string';
+  const day=req.query.ngay?dateKey(req.query.ngay):(hasDayParam||customer?'':today());
+  const data=await reception.list(req.user.id,{code,customer,day});
   if(req.query.format==='json')return res.json({bookings:data.rows});
-  return res.render('reception/bookings/index',{pageTitle:'Lễ tân — tra cứu booking',...data,code,day});
+  return res.render('reception/bookings/index',{pageTitle:'Lễ tân — tra cứu booking',...data,code,customer,day});
 }
 async function show(req,res){
   const b=await reception.scoped(req.user.id,id(req.params.id));
   if(req.query.format==='json')return res.json({booking:b});
-  return res.render('reception/bookings/index',{pageTitle:'Booking '+b.code,rows:[b],facilities:await reception.facilities(req.user.id),code:b.code,day:today()});
+  return res.render('reception/bookings/index',{pageTitle:'Booking '+b.code,rows:[b],facilities:await reception.facilities(req.user.id),code:b.code,customer:'',day:today()});
 }
 async function action(req,res){
   const reason=typeof req.body.reason==='string'?req.body.reason.trim():'';

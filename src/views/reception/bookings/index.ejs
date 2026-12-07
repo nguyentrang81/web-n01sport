@@ -4,10 +4,13 @@
   <%- include('../../partials/flash') %>
   <h1>Lễ tân — tra cứu booking</h1>
   <p>Cơ sở được phép xem: <%= facilities.map(f=>f.name).join(', ') %></p>
+  <% const customerQuery = typeof customer === 'string' ? customer : ''; %>
   <form method="get" action="/le-tan/lich-dat" class="tv2-inline">
     <label>Mã booking / QR <input class="form-control" name="q" value="<%= code %>" maxlength="256" placeholder="Mã BK-... hoặc QR"></label>
+    <label>Khách hàng <input class="form-control" name="khach" value="<%= customerQuery %>" maxlength="100" placeholder="Tên hoặc SĐT khách"></label>
     <label>Ngày chơi <input class="form-control" type="date" name="ngay" value="<%= day %>"></label>
     <button class="btn btn-primary">Tra cứu</button>
+    <a href="/le-tan/lich-dat" class="btn btn-outline">Hôm nay</a>
   </form>
   <% if(!rows.length){ %><p>Không tìm thấy booking trong phạm vi cơ sở của bạn.</p><% } %>
   <% rows.forEach(b=>{ const unresolved=Number(b.cancellation_pending)||Number(b.unresolved_incident); %>

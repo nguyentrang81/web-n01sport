@@ -2,7 +2,17 @@ const pool = require('../config/database');
 const facility = require('./facility.model');
 const { httpError } = require('../utils/booking-time');
 
-async function revenue(user, { facilityId, from, to, groupBy = 'day' }) {
+function matchesServiceType(category, serviceType) {
+  if (!serviceType) return true;
+  if (serviceType === 'COURT') return category === 'COURT';
+  if (serviceType === 'SALE') return category === 'SALE';
+  if (serviceType === 'RENT') return category !== 'COURT' && category !== 'SALE';
+  if (serviceType === 'SERVICE') return category !== 'COURT';
+  return true;
+}
+
+async function revenue(user, { facilityId, from, to, groupBy = 'day', serviceType = '' }) {
+  const normalizedServiceType = ['COURT', 'SERVICE', 'SALE', 'RENT'].includes(serviceType) ? serviceType : '';
   const facilities = await facility.listAccessibleFacilities(user);
   if (!facilities.length) throw httpError(403, 'Bạn không có quyền xem doanh thu.');
   if (facilityId && !facilities.some((f) => Number(f.id) === facilityId)) {
@@ -61,15 +71,21 @@ async function revenue(user, { facilityId, from, to, groupBy = 'day' }) {
     saleNet: 0, rentalNet: 0, serviceNet: 0
   };
 
+  const includeCourtPending = !normalizedServiceType || normalizedServiceType === 'COURT';
+  const filteredEntries = entries.filter((e) => matchesServiceType(e.category, normalizedServiceType));
+  const filteredPeriods = periodEntries.filter((e) => matchesServiceType(e.category, normalizedServiceType));
+
   const rows = selected.map((f) => {
-    const groups = entries.filter((e) => Number(e.facility_id) === Number(f.id));
+    const groups = filteredEntries.filter((e) => Number(e.facility_id) === Number(f.id));
     const row = {
       facilityId: Number(f.id),
       name: f.name,
       collected: 0,
       refunded: 0,
       net: 0,
-      pending: Number(pending.find((p) => Number(p.facility_id) === Number(f.id))?.amount || 0),
+      pending: includeCourtPending
+        ? Number(pending.find((p) => Number(p.facility_id) === Number(f.id))?.amount || 0)
+        : 0,
       courtCollected: 0,
       courtRefunded: 0,
       courtNet: 0,
@@ -104,7 +120,7 @@ async function revenue(user, { facilityId, from, to, groupBy = 'day' }) {
   });
 
   const periodMap = new Map();
-  for (const e of periodEntries) {
+  for (const e of filteredPeriods) {
     if (!e.period) continue;
     if (!periodMap.has(e.period)) {
       periodMap.set(e.period, {
@@ -137,6 +153,7 @@ async function revenue(user, { facilityId, from, to, groupBy = 'day' }) {
     from,
     to,
     groupBy: periodMode,
+    serviceType: normalizedServiceType,
     rows,
     totals,
     periodSeries: Array.from(periodMap.values()),
