@@ -1,0 +1,11 @@
+.git
+.github
+.env
+.env.*
+node_modules
+tests
+docs
+outputs
+storage
+README.md
+test_pull-request.txt
