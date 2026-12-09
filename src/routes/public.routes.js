@@ -33,11 +33,11 @@ router.get('/', async (req, res, next) => {
     const visibleCourts = courts.filter((c) => c.facility_code !== 'DEMO_DN');
     const groupedMap = new Map();
     const clusterTitles = {
-      'DN_HAICHAU:Cầu lông': 'CLB Cầu lông N01 Hải Châu',
-      'DN_HAICHAU:Pickleball': 'N01 Pickleball Indoor Arena',
-      'DN_THANHKHE:Pickleball': 'Pickleball Center N01 Thanh Khê',
-      'DN_THANHKHE:Bóng đá mini 5 người': 'Sân Bóng đá Mini 5v5 N01 Thanh Khê',
-      'DN_SONTRA:Tennis': 'Tennis Ocean View N01 Sơn Trà'
+      'DN_HAICHAU:Cầu lông': 'Sân Cầu Lông Sông Hàn Pro',
+      'DN_HAICHAU:Pickleball': 'Hàn River Pickleball Club',
+      'DN_THANHKHE:Pickleball': 'Apex Pickleball Đà Nẵng',
+      'DN_THANHKHE:Bóng đá mini 5 người': 'Sân Bóng Đá Mini Thanh Khê Arena',
+      'DN_SONTRA:Tennis': 'Mỹ Khê Tennis Club'
     };
     for (const c of visibleCourts) {
       const key = `${c.facility_id}:${c.sport_type_id || c.sport_name}`;
