@@ -15,18 +15,54 @@
       <li>
         <a href="/san" class="nav-link <%= currentPath.startsWith('/san') ? 'active' : '' %>">Tìm &amp; Đặt sân</a>
       </li>
-      <% if (currentUser && (currentRoles.includes('OWNER') || currentRoles.includes('FACILITY_MANAGER'))) { %>
-        <li>
-          <a href="/quan-ly/san" class="nav-link <%= currentPath.startsWith('/quan-ly') || currentPath.startsWith('/chu-he-thong/bang-gia') ? 'active' : '' %>">
-            Quản lý sân
-          </a>
-        </li>
+      <% if (currentRoles.includes('CUSTOMER') || currentRoles.includes('COACH')) { %>
+        <li><a class="nav-link <%= currentPath.startsWith('/tai-khoan/lich-dat') ? 'active' : '' %>" href="/tai-khoan/lich-dat">Lịch đặt của tôi</a></li>
       <% } %>
-      <% if (currentUser) { %>
+      <%
+        const isOwner = currentRoles.includes('OWNER');
+        const canManage = isOwner || currentRoles.includes('FACILITY_MANAGER');
+        const canOperate = canManage || currentRoles.includes('STAFF');
+        const operationsLinks = [];
+
+        if (canManage) {
+          operationsLinks.push(
+            { label: 'Quản lý sân', href: '/quan-ly/san', active: currentPath === '/quan-ly' || /^\/quan-ly\/(san|lich-san|bang-gia)(\/|$)/.test(currentPath) || /^\/chu-he-thong\/(bang-gia|dia-ban-co-so)(\/|$)/.test(currentPath) },
+            { label: 'Lịch đặt sân', href: '/quan-ly/lich-dat' }
+          );
+        }
+
+        if (canOperate) {
+          operationsLinks.push(
+            { label: 'Sự cố sân', href: '/quan-ly/su-co' },
+            { label: 'Tra cứu tại quầy', href: '/le-tan/lich-dat' }
+          );
+        }
+
+        if (canManage) {
+          operationsLinks.push({ label: 'Doanh thu', href: '/quan-ly/doanh-thu' });
+        }
+
+        if (isOwner) {
+          operationsLinks.push(
+            { label: 'Duyệt khuyến mãi', href: '/chu-he-thong/khuyen-mai' },
+            { label: 'Hoàn tiền', href: '/chu-he-thong/hoan-tien' }
+          );
+        }
+
+        const activeOperation = operationsLinks.find(link =>
+          link.active ?? (currentPath === link.href || currentPath.startsWith(link.href + '/'))
+        );
+      %>
+      <% if (operationsLinks.length) { %>
         <li>
-          <a href="/tai-khoan/ho-so" class="nav-link <%= currentPath.startsWith('/tai-khoan/ho-so') ? 'active' : '' %>">
-            Hồ sơ cá nhân
-          </a>
+          <details class="nav-menu">
+            <summary class="nav-link <%= activeOperation ? 'active' : '' %>">Nghiệp vụ</summary>
+            <div class="card nav-menu-panel">
+              <% for (const link of operationsLinks) { %>
+                <a href="<%= link.href %>" class="nav-link <%= link === activeOperation ? 'active' : '' %>"<% if (currentPath === link.href) { %> aria-current="page"<% } %>><%= link.label %></a>
+              <% } %>
+            </div>
+          </details>
         </li>
       <% } %>
     </ul>
@@ -37,7 +73,7 @@
           <span class="user-avatar-sm">
             <%= currentUser.full_name ? currentUser.full_name.trim().charAt(0).toUpperCase() : 'U' %>
           </span>
-          <span><%= currentUser.full_name %></span>
+          <span class="nav-user-name" title="<%= currentUser.full_name %>"><%= currentUser.full_name %></span>
         </a>
         <form action="/dang-xuat" method="POST" style="display:inline;">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>" />

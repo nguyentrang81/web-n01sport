@@ -1,3 +1,5 @@
+const availability = require('../services/availability.service');
+const { clock, dateKey, id, httpError, localInstant } = require('../utils/booking-time');
 const courtModel = require('../models/court.model');
 const facilityModel = require('../models/facility.model');
 const {
@@ -435,6 +437,8 @@ async function calendar(req, res, next) {
       selectedFacilityId: req.query.facilityId || (selectedCourt ? selectedCourt.facility_id : ''),
       baseDate,
       weekRange,
+      clock,
+      localInstant,
       calendarData,
       weekdayLabels: courtModel.WEEKDAY_LABELS,
       todayStr: getVietnamTodayString()
@@ -445,70 +449,67 @@ async function calendar(req, res, next) {
 }
 
 // Public: GET /san (Alobo-style court directory & search)
-async function publicSearch(req, res, next) {
-  try {
-    const sportTypes = await courtModel.listSportTypes();
-    const filters = {
-      q: req.query.q || '',
-      mon: req.query.mon || '',
-      khuVuc: req.query.khuVuc || '',
-      facilityId: req.query.facilityId || ''
-    };
-    const courts = await courtModel.searchPublicCourts(filters);
-
-    return res.render('public/courts/index', {
-      pageTitle: 'Tìm kiếm & Đặt sân thể thao Đà Nẵng - N01SPORT',
-      courts,
-      sportTypes,
-      filters
-    });
-  } catch (error) {
-    return next(error);
+async function publicSearch(req, res) {
+  const [sportTypes, areas] = await Promise.all([courtModel.listSportTypes(), courtModel.listAreas()]);
+  const scalar = value => typeof value === 'string' ? value.trim() : '';
+  const price = value => {
+    const normalized = scalar(value);
+    if (!normalized) return undefined;
+    if (!/^\d{1,12}$/.test(normalized)) throw httpError(422, 'Giá lọc phải là số nguyên VND.');
+    return Number(normalized);
+  };
+  const filters = {
+    q: scalar(req.query.q).slice(0, 120),
+    mon: scalar(req.query.mon),
+    khuVuc: scalar(req.query.khuVuc),
+    facilityId: req.query.facilityId ? id(req.query.facilityId) : undefined,
+    minPrice: price(req.query.minPrice),
+    maxPrice: price(req.query.maxPrice),
+    day: dateKey(req.query.ngay),
+    sort: scalar(req.query.sort),
+    page: req.query.page ? Math.min(id(req.query.page), 100000) : 1
+  };
+  if (filters.khuVuc && !areas.some(area => area.code === filters.khuVuc)) {
+    throw httpError(422, 'Mã phường không thuộc danh mục.');
   }
+  if (filters.mon && !sportTypes.some(sport => String(sport.id) === filters.mon)) {
+    throw httpError(422, 'Môn thể thao không hợp lệ.');
+  }
+  if (filters.minPrice !== undefined && filters.maxPrice !== undefined && filters.minPrice > filters.maxPrice) {
+    throw httpError(422, 'Giá tối thiểu phải nhỏ hơn hoặc bằng giá tối đa.');
+  }
+  const { rows: courts, total, pages } = await courtModel.searchPublicCourts(filters);
+  const pageUrl = page => {
+    const params = new URLSearchParams(Object.entries({ ...filters, ngay: filters.day, page })
+      .filter(([key,value]) => key !== 'day' && value !== '' && value !== undefined));
+    return '/san?' + params.toString();
+  };
+  return res.render('public/courts/index', {
+    pageTitle: 'Tìm kiếm và đặt sân thể thao Đà Nẵng - N01SPORT',
+    courts, sportTypes, areas, filters, total, pages, pageUrl
+  });
 }
 
-// Public: GET /san/:id (Alobo-style court detail, live slot timeline, and pricing table)
-async function publicShow(req, res, next) {
-  try {
-    const courtId = Number(req.params.id);
-    if (!courtId) {
-      return res.status(404).render('errors/404', {
-        pageTitle: 'Không tìm thấy sân - N01SPORT',
-        requestedUrl: req.originalUrl
-      });
-    }
-
-    const court = await courtModel.findCourtById(courtId);
-    if (!court) {
-      return res.status(404).render('errors/404', {
-        pageTitle: 'Không tìm thấy sân - N01SPORT',
-        requestedUrl: req.originalUrl
-      });
-    }
-
-    const selectedDate = req.query.ngay || getVietnamTodayString();
-    const dailySchedule = await courtModel.getCourtDailySlots(courtId, selectedDate);
-    const siblingCourts = (await courtModel.searchPublicCourts({ facilityId: court.facility_id }))
-      .filter((c) => Number(c.id) !== Number(court.id));
-
-    const canManageThisCourt =
-      req.user && facilityModel.canAccessFacility(req.user, court.facility_id);
-    const isOwner = req.user && facilityModel.hasGlobalOwnerAccess(req.user);
-
-    return res.render('public/courts/show', {
-      pageTitle: `${court.name} - ${court.facility_name} | N01SPORT`,
-      court,
-      selectedDate,
-      todayStr: getVietnamTodayString(),
-      dailySchedule,
-      siblingCourts,
-      weekdayLabels: courtModel.WEEKDAY_LABELS,
-      canManageThisCourt,
-      isOwner
-    });
-  } catch (error) {
-    return next(error);
-  }
+async function publicShow(req, res) {
+  const courtId = id(req.params.id);
+  const dailySchedule = await availability.daily(courtId, req.query.ngay);
+  const [court, nearby, images] = await Promise.all([
+    courtModel.findCourtById(courtId),
+    courtModel.searchPublicCourts({ facilityId: dailySchedule.court.facility_id, day: dailySchedule.day }),
+    courtModel.listImages(courtId)
+  ]);
+  if (!court) throw httpError(404, 'Không tìm thấy sân.');
+  const rates = dailySchedule.prices.map(price => Number(price.hourly_rate));
+  court.min_rate = rates.length ? Math.min(...rates) : null;
+  court.max_rate = rates.length ? Math.max(...rates) : null;
+  return res.render('public/courts/show', {
+    pageTitle: `${court.name} - ${court.facility_name} | N01SPORT`,
+    court, images, areaName: dailySchedule.court.area_name, selectedDate: dailySchedule.day,
+    todayStr: getVietnamTodayString(), dailySchedule, siblingCourts: nearby.filter(item => Number(item.id) !== courtId),
+    weekdayLabels: courtModel.WEEKDAY_LABELS,
+    canManageThisCourt: facilityModel.getManagedFacilityIds(req.user).includes(Number(court.facility_id)),
+    isOwner: facilityModel.hasGlobalOwnerAccess(req.user)
+  });
 }
 
 module.exports = {

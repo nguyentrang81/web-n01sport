@@ -1,21 +1,22 @@
 # Hướng dẫn database N01SPORT
 
-Nhóm dùng MySQL 8.0.46, database `n01sport_dev`, InnoDB và utf8mb4. Bộ cài gồm 66 bảng, 133 khóa ngoại, 3 view, 14 procedure, 1 function và 51 trigger. Thành viên mới làm theo thứ tự cài cấu trúc, nạp dữ liệu mẫu, tạo quyền backend và chạy test. Máy đã cài đủ bắt đầu từ dữ liệu mẫu hoặc cấu hình kết nối.
+Nhóm dùng MySQL 8.0.46, database `n01sport_dev`, InnoDB và utf8mb4. Bộ cài gồm 68 bảng, 140 khóa ngoại, 3 view, 19 procedure, 1 function và 51 trigger. Thành viên mới làm theo thứ tự cài cấu trúc, nạp dữ liệu mẫu, tạo quyền backend và chạy test. Máy đã cài đủ bắt đầu từ dữ liệu mẫu hoặc cấu hình kết nối.
 
 ## 1 Các tệp cần biết
 
 | Tệp hoặc thư mục | Mục đích |
 |---|---|
 | install.sql | Cài toàn bộ cấu trúc. Chạy một lần trên server chưa có database n01sport_dev. |
-| migrations/00–15 | SQL theo phân hệ và phần dùng chung. Chạy theo thứ tự nếu chọn cách cài từng migration. |
+| migrations/00–17 | SQL theo phân hệ và phần dùng chung. Chạy theo thứ tự nếu chọn cách cài từng migration. |
 | seeds/001_demo.sql | Tạo cơ sở, sân, lịch, giá, khách và hàng mẫu. Có thể chạy lại để bổ sung phần còn thiếu. |
 | app_role.sql | Tạo role MySQL n01sport_dev_app dành cho backend. |
 | verify.sql | Kiểm tra số bảng, view, FK và xem các liên kết của bookings. |
-| tests/run.ps1 | Tạo database thử riêng và chạy smoke.sql. |
+| tests/run.ps1 | Tạo database thử riêng, chạy smoke.sql và nạp dữ liệu web với tùy chọn `-SeedDemo`. |
+| tests/tv2.test.js | Kiểm thử web TV2 trên database thử mới có dữ liệu mẫu. |
 | tests/smoke.sql | Các bài thử SQL, kết thúc có PASS khi đạt. |
 | docs/Huong_dan_database_N01SPORT.docx | Giải thích từng migration, luồng dữ liệu và cách viết backend. |
 
-install.sql tổng hợp nội dung migration 00–15. Chọn một cách cài. Mỗi thành viên có database local riêng, được dựng từ cùng mã SQL trong repo. Dữ liệu thực tế được MySQL Server lưu trữ. Workbench giúp chạy SQL và xem dữ liệu.
+install.sql tổng hợp nội dung migration 00–17. Chọn một cách cài. Mỗi thành viên có database local riêng, được dựng từ cùng mã SQL trong repo. Dữ liệu thực tế được MySQL Server lưu trữ. Workbench giúp chạy SQL và xem dữ liệu.
 
 ## 2 Cài cấu trúc bằng Workbench
 
@@ -25,7 +26,7 @@ install.sql tổng hợp nội dung migration 00–15. Chọn một cách cài. 
 4. Refresh SCHEMAS và chọn `n01sport_dev`.
 5. Mở `database/verify.sql`. Chạy `USE n01sport_dev;` trước các truy vấn nếu chưa chọn database.
 
-Kết quả cần có 66 bảng, 3 view, 133 khóa ngoại. Kiểm tra routine, trigger và vai trò bằng SQL sau.
+Kết quả cần có 68 bảng, 3 view, 140 khóa ngoại. Kiểm tra routine, trigger và vai trò bằng SQL sau.
 
 ```sql
 USE n01sport_dev;
@@ -39,7 +40,7 @@ WHERE trigger_schema = DATABASE();
 SELECT code, name FROM roles ORDER BY code;
 ```
 
-Các số tương ứng là 14 procedure, 1 function, 51 trigger và 6 vai trò. Có thể cài từ PowerShell tại thư mục gốc dự án.
+Các số tương ứng là 19 procedure, 1 function, 51 trigger và 6 vai trò. Có thể cài từ PowerShell tại thư mục gốc dự án.
 
 ```powershell
 mysql -h 127.0.0.1 -P 3306 -u root -p --default-character-set=utf8mb4 -e "source database/install.sql"
@@ -150,6 +151,23 @@ Kiểm tra file đã stage trước khi commit. Push theo remote và nhánh nhó
 Khi schema đã chia sẻ, tạo migration bổ sung từ số 16, cập nhật install.sql cho máy mới và chạy lại test trước khi merge. Máy đã cài chỉ áp dụng migration mới tương ứng. Thống nhất thay đổi tên cột với người làm API và cập nhật ERD.
 
 ## 8 Lỗi thường gặp
+
+### Đồng bộ giờ phục vụ 04:00–22:00 cho database đã có
+
+Không chạy lại bộ cài hoặc tạo lại fixture để đổi giờ. Từ thư mục dự án:
+
+```powershell
+node database/sync-service-hours.js --check
+node database/sync-service-hours.js --apply
+```
+
+Mặc định dùng database trong cấu hình backend. Nếu web đang chạy bộ dữ liệu TV2 riêng theo manifest, thêm `--fixture`:
+
+```powershell
+node database/sync-service-hours.js --apply --fixture
+```
+
+Script khóa theo sân, sao lưu cấu hình trước khi ghi vào `outputs/service-hours`, đồng bộ đủ 7 ngày từ ngày hiện tại và kiểm tra lại trước khi commit. Bổ sung các khoảng thiếu giá theo đơn giá gần nhất đang được duyệt, giữ giá cao điểm và phiên bản đã duyệt; cần có OWNER đang hiệu lực để duyệt phần giá bổ sung. Không tạo đơn giá nếu sân chưa có giá nguồn. Không thay booking, thanh toán, trạng thái sân hoặc các lệnh chặn do sự cố. Có thể chạy lại; nếu lỗi trong giao dịch thì rollback.
 
 | Hiện tượng | Xử lý |
 |---|---|

@@ -3,7 +3,8 @@ param(
     [string]$DbHost = '127.0.0.1',
     [ValidateRange(1,65535)][int]$Port = 3306,
     [string]$User = 'root',
-    [string]$MysqlExe
+    [string]$MysqlExe,
+    [switch]$SeedDemo
 )
 $ErrorActionPreference = 'Stop'
 if (-not $MysqlExe) {
@@ -22,17 +23,23 @@ $databaseName = 'n01sport_test_' + [Guid]::NewGuid().ToString('N').Substring(0,1
 $installPath = Join-Path $PSScriptRoot '../install.sql'
 $smokePath = Join-Path $PSScriptRoot 'smoke.sql'
 $install = [IO.File]::ReadAllText($installPath)
-$install = [regex]::Replace($install, '(?m)^(CREATE DATABASE(?: IF NOT EXISTS)? |USE )n01sport_dev\b', {
+$bindSchema = {
     param($match)
     return $match.Groups[1].Value + $databaseName
-})
+}
+$schemaPattern = '(?m)^(CREATE DATABASE(?: IF NOT EXISTS)? |USE )n01sport_dev\b'
+$install = [regex]::Replace($install, $schemaPattern, $bindSchema)
 if ($install -notmatch ('(?m)^USE '+[regex]::Escape($databaseName)+';')) {
     throw 'Could not isolate the test database name.'
 }
 $scriptPath = [IO.Path]::Combine([IO.Path]::GetTempPath(), "$databaseName.sql")
 try {
-    [IO.File]::WriteAllText($scriptPath, $install + [Environment]::NewLine + [IO.File]::ReadAllText($smokePath),
-        [Text.UTF8Encoding]::new($false))
+    $sql = $install + [Environment]::NewLine + [IO.File]::ReadAllText($smokePath)
+    if ($SeedDemo) {
+        $seed = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '../seeds/002_full_roles_demo.sql'))
+        $sql += [Environment]::NewLine + [regex]::Replace($seed, $schemaPattern, $bindSchema)
+    }
+    [IO.File]::WriteAllText($scriptPath, $sql, [Text.UTF8Encoding]::new($false))
     $sourcePath = $scriptPath.Replace('\','/')
     & $MysqlExe "--host=$DbHost" "--port=$Port" "--user=$User" --password --default-character-set=utf8mb4 "--execute=source $sourcePath"
     if ($LASTEXITCODE -ne 0) { throw "MySQL test failed in $databaseName." }

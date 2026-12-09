@@ -1,4 +1,13 @@
-const express = require('express');
-const router = express.Router();
-
-module.exports = router;
+const express=require('express');
+const {requireAuth}=require('../middlewares/require-auth');
+const {requireRole}=require('../middlewares/require-role');
+const {ROLES}=require('../constants/roles');
+const reception=require('../controllers/reception.controller');
+const reports=require('../controllers/report.controller');
+const router=express.Router();
+const access=[requireAuth,requireRole(ROLES.STAFF,ROLES.FACILITY_MANAGER,ROLES.OWNER)];
+router.get('/le-tan/lich-dat',...access,reception.list);
+router.get('/le-tan/lich-dat/:id',...access,reception.show);
+router.post('/le-tan/lich-dat/:id/:action',...access,reception.action);
+router.get('/quan-ly/doanh-thu',requireAuth,requireRole(ROLES.OWNER,ROLES.FACILITY_MANAGER),reports.revenue);
+module.exports=router;

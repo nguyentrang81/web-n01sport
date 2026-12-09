@@ -1,0 +1,136 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <% if (owner || managed.length) { %><%- include('../../partials/sidebar') %><% } %>
+    <%- include('../../partials/flash') %>
+    <div class="section-header">
+      <h1 class="section-title">Sự cố sân</h1>
+      <% if (owner || managed.length) { %><a class="btn btn-outline" href="/quan-ly/lich-dat">Xem booking cơ sở</a><% } %>
+    </div>
+    <section class="card tv2-stack" aria-labelledby="court-operations-title">
+      <div>
+        <h2 id="court-operations-title">Danh sách sân</h2>
+        <p><strong><%= totalCourts %> sân trong phạm vi quyền</strong> · <%= blockedCourts %> sân đang chặn do sự cố.</p>
+        <p>Hiển thị cả sân chưa có sự cố và sân ngừng hoạt động. Mở lại chỉ gỡ chặn sự cố; giờ hoạt động, bảo trì và lịch đặt vẫn áp dụng.</p>
+      </div>
+      <form class="tv2-inline" action="/quan-ly/su-co" method="get">
+        <label>Tìm sân hoặc cơ sở <input class="form-control" name="q" value="<%= q %>" maxlength="120" placeholder="Tên sân, mã sân, cơ sở"></label>
+        <label>Trạng thái <select class="form-control" name="state">
+          <% [['','Tất cả sân'],['BLOCKED','Đang chặn sự cố'],['CLEAR','Hoạt động, không chặn sự cố'],['INACTIVE','Ngừng hoạt động'],['PENDING','Có báo cáo chờ xử lý']].forEach(([value,label]) => { %>
+            <option value="<%= value %>" <%= state === value ? 'selected' : '' %>><%= label %></option>
+          <% }); %>
+        </select></label>
+        <button class="btn btn-outline">Lọc</button>
+        <a href="/quan-ly/su-co" class="btn btn-outline">Xem tất cả</a>
+      </form>
+      <p>Đang hiển thị <%= courts.length %>/<%= totalCourts %> sân.</p>
+      <div class="table-wrap incident-court-table"><table class="data-table">
+        <thead><tr><th>Sân / Cơ sở</th><th>Hoạt động</th><th>Sự cố</th><th>Thao tác</th></tr></thead>
+        <tbody>
+        <% if (!courts.length) { %><tr><td colspan="4">Không có sân phù hợp trong phạm vi quyền của bạn.</td></tr><% } %>
+        <% courts.forEach(court => { const manager = managed.includes(Number(court.facility_id)); const reporter = staff.includes(Number(court.facility_id)); %>
+          <tr>
+            <td><strong><%= court.name %></strong><div><%= court.code %></div><small><%= court.facility_name %></small></td>
+            <td><%= court.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng hoạt động' %></td>
+            <td>
+              <span class="incident-state <%= court.active_incident_id ? 'incident-state-blocked' : '' %>"><%= court.active_incident_id ? 'Đang chặn sự cố' : 'Không chặn sự cố' %></span>
+              <% if (court.block_reason) { %><p><%= court.block_reason %></p><% } %>
+              <% if (court.active_incident_id && court.estimated_reopen_at) { %><p>Dự kiến: <%= formatDateTime(court.estimated_reopen_at) %></p><% } %>
+              <% if (Number(court.pending_reports)) { %><p><%= court.pending_reports %> báo cáo chờ xử lý</p><% } %>
+            </td>
+            <td>
+              <% if (manager && court.active_incident_id) { %>
+                <details class="incident-action"><summary class="btn btn-outline btn-sm">Mở lại sân</summary>
+                  <form class="tv2-stack" action="/quan-ly/su-co/<%= court.active_incident_id %>/reopen" method="post">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <label>Kết quả xử lý <input class="form-control" name="note" required maxlength="2000"></label>
+                    <button class="btn btn-primary btn-sm">Xác nhận mở lại</button>
+                  </form>
+                </details>
+              <% } else if (manager && court.status === 'ACTIVE') { %>
+                <details class="incident-action"><summary class="btn btn-danger-outline btn-sm">Chặn sân</summary>
+                  <form class="tv2-stack" action="/quan-ly/su-co/chan-truc-tiep" method="post">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="court_id" value="<%= court.id %>">
+                    <label>Lý do chặn <input class="form-control" name="note" maxlength="2000" required></label>
+                    <label>Giờ mở lại dự kiến <input class="form-control" name="estimate" type="datetime-local"></label>
+                    <p>Chặn ngay cho đến khi quản lý mở lại. Booking bị ảnh hưởng cần xử lý riêng bên dưới.</p>
+                    <button class="btn btn-danger-outline btn-sm">Xác nhận chặn</button>
+                  </form>
+                </details>
+              <% } else if (manager && !court.active_incident_id) { %>
+                <small>Sân đã ngừng hoạt động. Đổi trạng thái tại Danh sách sân.</small>
+              <% } %>
+              <% if (reporter) { %>
+                <details class="incident-action"><summary class="btn btn-outline btn-sm">Báo sự cố</summary>
+                  <form class="tv2-stack" action="/quan-ly/su-co" method="post">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="court_id" value="<%= court.id %>">
+                    <label>Mô tả <input class="form-control" name="description" maxlength="2000" required></label>
+                    <button class="btn btn-primary btn-sm">Gửi báo cáo</button>
+                  </form>
+                </details>
+              <% } %>
+              <% if (owner && !manager) { %><small>Chặn dự phòng từ báo cáo bên dưới. Quản lý cơ sở mở lại sân.</small><% } %>
+            </td>
+          </tr>
+        <% }); %>
+        </tbody>
+      </table></div>
+    </section>
+    <div><h2>Báo cáo và lịch sử sự cố</h2><p>100 sự cố gần nhất. Lệnh chặn hiện tại của từng sân luôn hiển thị trong bảng phía trên.</p></div>
+    <% if (!incidents.length) { %><p>Chưa có báo cáo sự cố trong phạm vi.</p><% } %>
+    <% incidents.forEach(incident => {
+      const manager = managed.includes(Number(incident.facility_id));
+      const blockActive = incident.block_id && !incident.released_at;
+    %>
+      <section class="card tv2-stack" id="incident-<%= incident.id %>">
+        <div>
+          <h2>#<%= incident.id %> · <%= incident.court_name %></h2>
+          <p><%= incident.facility_name %> · <%= formatDateTime(incident.created_at) %> · <%= blockActive ? 'Đang chặn sân' : incident.status === 'CLOSED' ? 'Đã xử lý' : 'Chờ xử lý' %></p>
+          <p><%= incident.description %></p>
+        </div>
+        <% if (incident.estimated_reopen_at && blockActive) { %><p>Dự kiến mở lại <%= formatDateTime(incident.estimated_reopen_at) %>. Quản lý quyết định giờ mở lại thực tế.</p><% } %>
+        <% if (!incident.block_id && incident.status !== 'CLOSED' && (manager || owner)) { %>
+          <form class="tv2-inline" action="/quan-ly/su-co/<%= incident.id %>/block" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label><%= manager ? 'Lý do chặn' : 'Lý do chặn dự phòng khi quản lý vắng' %> <input class="form-control" name="note" required maxlength="2000"></label>
+            <label>Giờ mở lại dự kiến <input class="form-control" name="estimate" type="datetime-local"></label>
+            <button class="btn btn-danger-outline">Chặn sân ngay</button>
+          </form>
+        <% } %>
+        <% if (blockActive && manager) { %>
+          <form class="tv2-inline" action="/quan-ly/su-co/<%= incident.id %>/reopen" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label>Xác nhận kết quả xử lý <input class="form-control" name="note" required maxlength="2000"></label>
+            <button class="btn btn-primary">Mở lại sân</button>
+          </form>
+        <% } %>
+        <% const bookings = affected.get(incident.id) || []; if (bookings.length) { %>
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Booking bị ảnh hưởng</th><th>Bắt đầu</th><th>Trạng thái</th><th>Quyết định</th><th>Đề xuất</th></tr></thead>
+            <tbody>
+              <% bookings.forEach(booking => { %>
+                <tr><td><%= booking.code %></td><td><%= formatDateTime(booking.start_at) %></td><td><%= bookingLabels[booking.status] %></td>
+                  <td><%= ({ PENDING:'Chờ duyệt', APPROVED:'Đã duyệt', REJECTED:'Từ chối' })[booking.decision] || '—' %></td>
+                  <td>
+                    <% if (manager && booking.status !== 'CANCELLED' && !['PENDING','APPROVED'].includes(booking.decision)) { %>
+                      <form class="tv2-inline" action="/quan-ly/su-co/<%= incident.id %>/de-xuat-huy" method="post">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="booking_id" value="<%= booking.id %>">
+                        <label>Lý do <input class="form-control" name="reason" required maxlength="2000"></label>
+                        <button class="btn btn-outline btn-sm">Gửi hủy</button>
+                      </form>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table></div>
+        <% } %>
+      </section>
+    <% }); %>
+  </div>
+</main>
+<%- include('../../partials/footer') %>
