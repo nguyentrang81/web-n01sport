@@ -59,7 +59,7 @@ async function createForm(req, res, next) {
       formData: {
         court_id: req.query.courtId || (courts[0] ? courts[0].id : ''),
         weekdays: [1, 2, 3, 4, 5, 6, 7],
-        starts_time: '05:30',
+        starts_time: '04:00',
         ends_time: '17:00',
         hourly_rate: '90000',
         valid_from: todayStr,
@@ -82,7 +82,7 @@ async function store(req, res, next) {
     const formData = {
       court_id: req.body.court_id || '',
       weekdays: validation.values.weekdays,
-      starts_time: req.body.starts_time || '05:30',
+      starts_time: req.body.starts_time || '04:00',
       ends_time: req.body.ends_time || '17:00',
       hourly_rate: req.body.hourly_rate || '',
       valid_from: req.body.valid_from || getVietnamTodayString(),

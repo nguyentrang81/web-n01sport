@@ -1,0 +1,19 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <div class="section-header"><h1 class="section-title">Biên nhận thanh toán</h1><a class="btn btn-outline" href="/tai-khoan/lich-dat/<%= current.id %>">Về lịch đặt</a></div>
+    <section class="card tv2-stack">
+      <h2><%= current.code %></h2>
+      <dl class="tv2-details">
+        <dt>Sân</dt><dd><%= current.court_name %> · <%= current.facility_name %></dd>
+        <dt>Tiền sân</dt><dd><%= money(current.court_fee) %></dd>
+        <dt>Giảm giá</dt><dd><%= money(current.discount_amount) %></dd>
+        <dt>Đã thu</dt><dd><strong><%= money(captured.reduce((sum, item) => sum + Number(item.amount), 0)) %></strong></dd>
+        <dt>Đã hoàn</dt><dd><%= money(refunds.filter(item => item.status === 'SUCCEEDED' && item.payment_status === 'SUCCEEDED').reduce((sum, item) => sum + Number(item.amount), 0)) %></dd>
+      </dl>
+      <% captured.forEach(item => { %><p><%= item.provider_ref %> · <%= formatDateTime(item.received_at) %></p><% }); %>
+    </section>
+  </div>
+</main>
+<%- include('../../partials/footer') %>

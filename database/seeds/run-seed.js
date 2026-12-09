@@ -19,6 +19,7 @@ async function runSeed() {
     let sql = fs.readFileSync(sqlPath, 'utf8');
     // Strip DELIMITER directives so mysql2 multipleStatements can execute it directly
     sql = sql
+      .replace(/^USE n01sport_dev;\s*$/m, '')
       .replace(/DELIMITER \$\$/g, '')
       .replace(/END\$\$/g, 'END;')
       .replace(/DELIMITER ;/g, '');

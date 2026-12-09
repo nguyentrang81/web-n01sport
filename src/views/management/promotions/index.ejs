@@ -1,0 +1,70 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+    <%- include('../../partials/sidebar') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Khuyến mãi &amp; Ưu đãi</span>
+        <h1 class="section-title">Danh sách chương trình khuyến mãi</h1>
+        <p class="section-subtitle">
+          Quản lý cơ sở đề xuất chương trình tại cơ sở của mình (chờ Chủ hệ thống duyệt). Chủ hệ thống có thể duyệt tại mục Duyệt khuyến mãi.
+        </p>
+      </div>
+      <div class="tv2-inline">
+        <% if (isOwner) { %>
+          <a href="/chu-he-thong/khuyen-mai" class="btn btn-outline">Duyệt &amp; Bật/Tắt</a>
+        <% } %>
+        <a href="/quan-ly/khuyen-mai/them" class="btn btn-primary">+ Đề xuất khuyến mãi mới</a>
+      </div>
+    </div>
+
+    <div class="card table-wrap">
+      <% if (!versions.length) { %>
+        <p style="text-align:center;color:var(--slate-500);padding:2rem;">Chưa có chương trình khuyến mãi nào trong phạm vi.</p>
+      <% } else { %>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Tên chương trình</th>
+              <th>Phạm vi</th>
+              <th>Mức giảm</th>
+              <th>Thời hạn áp dụng</th>
+              <th>Trạng thái duyệt</th>
+              <th>Kích hoạt</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% versions.forEach(v => { %>
+              <tr>
+                <td><strong><code><%= v.code %></code></strong></td>
+                <td>
+                  <strong><%= v.name %></strong>
+                  <% if (v.decision_note) { %><div style="font-size:0.8rem;color:var(--slate-500);"><%= v.decision_note %></div><% } %>
+                </td>
+                <td><%= v.facility_name || 'Toàn hệ thống' %></td>
+                <td>
+                  <strong><%= v.discount_type === 'PERCENT' ? Number(v.discount_value) + '%' : money(v.discount_value) %></strong>
+                  <div style="font-size:0.78rem;color:var(--slate-500);">Tối thiểu <%= money(v.min_subtotal) %> · Hạn mức <%= v.usage_limit || '∞' %></div>
+                </td>
+                <td style="font-size:0.84rem;"><%= formatDateTime(v.starts_at) %><br>→ <%= formatDateTime(v.ends_at) %></td>
+                <td>
+                  <span class="badge <%= v.approval === 'APPROVED' ? 'badge-green' : v.approval === 'PENDING' ? 'badge-lime' : 'badge-slate' %>">
+                    <%= ({ PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối' })[v.approval] || v.approval %>
+                  </span>
+                </td>
+                <td><%= v.is_enabled ? 'Đang bật' : 'Đang tắt' %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

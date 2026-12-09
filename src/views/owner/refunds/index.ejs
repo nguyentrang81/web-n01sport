@@ -1,0 +1,115 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+    <% const paymentLabels = { PENDING: 'Đang chờ thu', SUCCEEDED: 'Đã thu thành công', FAILED: 'Thu thất bại', LATE_SUCCESS: 'Cần đối soát' }; %>
+    <nav class="tv2-inline" aria-label="Theo dõi đặt sân">
+      <a class="btn btn-outline" href="/quan-ly/lich-dat">Xem tất cả booking</a>
+      <a class="btn btn-outline" href="#lich-su-thanh-toan">Lịch sử thanh toán</a>
+    </nav>
+    <div class="section-header">
+      <h1 class="section-title">Duyệt hủy và hoàn tiền</h1>
+      <a class="btn btn-outline" href="/quan-ly/su-co">Xem sự cố sân</a>
+    </div>
+    <section class="card tv2-stack">
+      <h2>Đề xuất hủy booking</h2>
+      <% if (!cancellations.length) { %><p>Chưa có đề xuất.</p><% } %>
+      <% cancellations.forEach(item => { %>
+        <article class="tv2-entry tv2-stack">
+          <p><strong><%= item.booking_code %></strong> · <%= item.court_name %> · <%= item.facility_name %> · <%= bookingLabels[item.booking_status] %></p>
+          <p>Phiếu sự cố #<%= item.incident_id %> · <%= item.requested_name %> · <%= item.reason %></p>
+          <% if (item.status === 'PENDING') { %>
+            <form class="tv2-inline" action="/chu-he-thong/hoan-tien/<%= item.id %>/duyet" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <label>Ý kiến (bắt buộc nếu từ chối) <input class="form-control" name="reason" maxlength="1000"></label>
+              <button class="btn btn-primary btn-sm" name="decision" value="approve">Duyệt hủy</button>
+              <button class="btn btn-outline btn-sm" name="decision" value="reject">Từ chối</button>
+            </form>
+          <% } else { %>
+            <p><strong><%= item.status === 'APPROVED' ? 'Đã duyệt' : 'Từ chối' %></strong><%= item.decision_reason ? ' · ' + item.decision_reason : '' %></p>
+          <% } %>
+        </article>
+      <% }); %>
+    </section>
+    <section class="card tv2-stack">
+      <h2>Giao dịch hoàn tiền</h2>
+      <% if (!refunds.length) { %><p>Chưa có giao dịch hoàn.</p><% } %>
+      <% refunds.forEach(item => { %>
+        <article class="tv2-entry tv2-stack">
+          <p><%= item.booking_code %> · <strong><%= money(item.amount) %></strong> · <%= ({ SUCCEEDED:'Đã hoàn tiền', FAILED:'Hoàn thất bại' })[item.status] || 'Đang xử lý' %></p>
+          <% if (mockEnabled && item.status === 'PENDING') { %>
+            <form class="tv2-inline" action="/chu-he-thong/mo-phong/hoan-tien/<%= item.attempt_id %>" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn-primary btn-sm" name="result" value="success">Mô phỏng hoàn thành công</button>
+              <button class="btn btn-outline btn-sm" name="result" value="failure">Mô phỏng thất bại</button>
+            </form>
+          <% } else if (mockEnabled && item.status === 'FAILED') { %>
+            <form action="/chu-he-thong/hoan-tien/<%= item.id %>/thu-lai" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline btn-sm">Thử lại khoản hoàn</button>
+            </form>
+          <% } %>
+        </article>
+      <% }); %>
+    </section>
+    <section class="card tv2-stack">
+      <h2>Thanh toán mô phỏng và đối soát</h2>
+      <% if (!payments.length) { %><p>Chưa có giao dịch chờ xử lý.</p><% } %>
+      <% payments.forEach(item => { %>
+        <article class="tv2-entry tv2-stack">
+          <p><%= item.booking_code %> · <%= money(item.amount) %> · <%= ({ PENDING:'Đang chờ thu', FAILED:'Đã báo thất bại', LATE_SUCCESS:'Cần đối soát' })[item.status] %></p>
+          <% if (mockEnabled && ['PENDING','FAILED'].includes(item.status)) { %>
+            <form class="tv2-inline" action="/chu-he-thong/mo-phong/thanh-toan/<%= item.id %>" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="btn btn-primary btn-sm" name="result" value="success">Mô phỏng thu thành công</button>
+              <% if (item.status === 'PENDING') { %><button class="btn btn-outline btn-sm" name="result" value="failure">Mô phỏng thu thất bại</button><% } %>
+            </form>
+          <% } else if (item.status === 'LATE_SUCCESS' && !item.has_refund) { %>
+            <form class="tv2-inline" action="/chu-he-thong/doi-soat/<%= item.id %>/hoan-tien" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <label>Kết quả đối soát <input class="form-control" name="reason" maxlength="1000" required></label>
+              <button class="btn btn-primary btn-sm">Duyệt trả lại khoản thu</button>
+            </form>
+          <% } else if (item.has_refund) { %><p>Đã có yêu cầu hoàn cho khoản thu này.</p><% } %>
+        </article>
+      <% }); %>
+    </section>
+    <section class="card tv2-stack" id="lich-su-thanh-toan">
+      <h2>Lịch sử thanh toán — 100 giao dịch gần nhất</h2>
+      <p>Giữ lại cả giao dịch thành công và thất bại. Mỗi lần tạo yêu cầu thanh toán là một dòng riêng.</p>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Giao dịch / Booking</th><th>Sân / Giờ chơi</th><th>Số tiền</th><th>Thanh toán</th><th>Booking</th><th>Thời điểm</th></tr></thead>
+          <tbody>
+            <% paymentHistory.forEach(item => { %>
+              <tr>
+                <td>#<%= item.id %><br><%= item.booking_code %></td>
+                <td><%= item.court_name %> · <%= item.facility_name %><br><%= formatDateTime(item.start_at) %> – <%= formatDateTime(item.end_at) %></td>
+                <td><%= money(item.amount) %></td>
+                <td><%= paymentLabels[item.status] || item.status %></td>
+                <td><%= bookingLabels[item.booking_status] || item.booking_status %></td>
+                <td>Tạo: <%= formatDateTime(item.created_at) %><% if (item.received_at) { %><br>Nhận tiền: <%= formatDateTime(item.received_at) %><% } %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+      <% if (!paymentHistory.length) { %><p>Chưa có giao dịch thanh toán.</p><% } %>
+      <details>
+        <summary>Lịch sử xác nhận thu — 100 kết quả gần nhất</summary>
+        <p>Nếu một giao dịch từng báo thất bại rồi thành công, các kết quả đã ghi nhận vẫn xuất hiện tại đây.</p>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Thời điểm</th><th>Giao dịch / Booking</th><th>Số tiền báo về</th><th>Kết quả</th></tr></thead>
+          <tbody>
+            <% paymentEvents.forEach(item => { %>
+              <tr><td><%= formatDateTime(item.received_at) %></td><td>#<%= item.payment_id %> · <%= item.booking_code %></td>
+                <td><%= money(item.reported_amount) %></td><td><%= ({ SUCCEEDED:'Thu thành công', FAILED:'Thu thất bại', RECONCILE:'Chuyển đối soát', MISMATCH:'Thông tin không khớp', ALREADY_CAPTURED:'Khoản thu đã ghi nhận', DUPLICATE:'Kết quả đã ghi nhận' })[item.outcome] || item.outcome %></td></tr>
+            <% }); %>
+          </tbody>
+        </table></div>
+        <% if (!paymentEvents.length) { %><p>Chưa có kết quả xác nhận thu.</p><% } %>
+      </details>
+    </section>
+  </div>
+</main>
+<%- include('../../partials/footer') %>

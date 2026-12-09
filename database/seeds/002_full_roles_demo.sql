@@ -137,16 +137,19 @@ BEGIN
     INSERT INTO facilities (created_by, code, name, address, district_label, ward_name, latitude, longitude, contact_phone, status)
     VALUES (v_owner_uid, 'DN_HAICHAU', 'Cụm sân Thể thao N01 Hải Châu', '128 Đường 2 Tháng 9, Quận Hải Châu, TP. Đà Nẵng', 'Hải Châu', 'Phường Hòa Cường Bắc', 16.047200, 108.221500, '02363888111', 'ACTIVE')
     ON DUPLICATE KEY UPDATE name = VALUES(name), address = VALUES(address), district_label = VALUES(district_label), ward_name = VALUES(ward_name), status = 'ACTIVE';
+    UPDATE facilities SET area_code='HOA_CUONG' WHERE code='DN_HAICHAU';
     SELECT id INTO v_fac_hc FROM facilities WHERE code = 'DN_HAICHAU' LIMIT 1;
 
     INSERT INTO facilities (created_by, code, name, address, district_label, ward_name, latitude, longitude, contact_phone, status)
     VALUES (v_owner_uid, 'DN_THANHKHE', 'Tổ hợp Sân cầu lông & Pickleball Thanh Khê', '45 Điện Biên Phủ, Quận Thanh Khê, TP. Đà Nẵng', 'Thanh Khê', 'Phường Chính Gián', 16.065800, 108.194200, '02363888222', 'ACTIVE')
     ON DUPLICATE KEY UPDATE name = VALUES(name), address = VALUES(address), district_label = VALUES(district_label), ward_name = VALUES(ward_name), status = 'ACTIVE';
+    UPDATE facilities SET area_code='THANH_KHE' WHERE code='DN_THANHKHE';
     SELECT id INTO v_fac_tk FROM facilities WHERE code = 'DN_THANHKHE' LIMIT 1;
 
     INSERT INTO facilities (created_by, code, name, address, district_label, ward_name, latitude, longitude, contact_phone, status)
     VALUES (v_owner_uid, 'DN_SONTRA', 'Trung tâm Thể thao N01 Sơn Trà Beach', '86 Phạm Văn Đồng, Quận Sơn Trà, TP. Đà Nẵng', 'Sơn Trà', 'Phường An Hải Bắc', 16.071500, 108.234800, '02363888333', 'ACTIVE')
     ON DUPLICATE KEY UPDATE name = VALUES(name), address = VALUES(address), district_label = VALUES(district_label), ward_name = VALUES(ward_name), status = 'ACTIVE';
+    UPDATE facilities SET area_code='AN_HAI' WHERE code='DN_SONTRA';
     SELECT id INTO v_fac_st FROM facilities WHERE code = 'DN_SONTRA' LIMIT 1;
 
     -- 4. Hồ sơ nhân sự & Phân công cho FACILITY_MANAGER và STAFF
@@ -265,7 +268,7 @@ BEGIN
         (v_fac_st, v_sp_tennis, 'ST_TN_01', 'Sân Tennis Sơn Trà Ocean View 01', 'Sân Tennis mặt cứng chuẩn ATP, không gian thoáng đãng gần biển Phạm Văn Đồng.', 'ACTIVE')
     ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), status = 'ACTIVE';
 
-    -- Gán giờ mở cửa (05:30 - 23:00) và bảng giá đã duyệt (90.000đ sáng/chiều, 130.000đ tối) cho tất cả các sân trên
+    -- Gán giờ mở cửa (04:00 - 22:00) và bảng giá đã duyệt (90.000đ sáng/chiều, 130.000đ tối) cho tất cả các sân trên
     BEGIN
         DECLARE done INT DEFAULT FALSE;
         DECLARE cur_court BIGINT;
@@ -289,14 +292,14 @@ BEGIN
             WHILE v_day <= 7 DO
                 IF NOT EXISTS (SELECT 1 FROM court_hours WHERE court_id = cur_court AND weekday = v_day) THEN
                     INSERT INTO court_hours (court_id, weekday, opens_at, closes_at, valid_from)
-                    VALUES (cur_court, v_day, '05:30:00', '23:00:00', '2026-01-01');
+                    VALUES (cur_court, v_day, '04:00:00', '22:00:00', '2026-01-01');
                 END IF;
 
                 IF NOT EXISTS (SELECT 1 FROM court_prices WHERE court_id = cur_court AND weekday = v_day AND approval = 'APPROVED') THEN
                     INSERT INTO court_prices (court_id, proposed_by, decided_by, weekday, starts_time, ends_time, hourly_rate, valid_from, approval, decided_at, decision_note)
                     VALUES
-                        (cur_court, v_owner_uid, v_owner_uid, v_day, '05:30:00', '17:00:00', 90000, '2026-01-01', 'APPROVED', UTC_TIMESTAMP(6), 'Giá khung giờ thường'),
-                        (cur_court, v_owner_uid, v_owner_uid, v_day, '17:00:00', '23:00:00', 130000, '2026-01-01', 'APPROVED', UTC_TIMESTAMP(6), 'Giá khung giờ cao điểm tối');
+                        (cur_court, v_owner_uid, v_owner_uid, v_day, '04:00:00', '17:00:00', 90000, '2026-01-01', 'APPROVED', UTC_TIMESTAMP(6), 'Giá khung giờ thường'),
+                        (cur_court, v_owner_uid, v_owner_uid, v_day, '17:00:00', '22:00:00', 130000, '2026-01-01', 'APPROVED', UTC_TIMESTAMP(6), 'Giá khung giờ cao điểm tối');
                 END IF;
                 SET v_day = v_day + 1;
             END WHILE;
@@ -315,6 +318,42 @@ BEGIN
                 DATE_ADD(UTC_TIMESTAMP(6), INTERVAL 90 DAY),
                 'APPROVED', UTC_TIMESTAMP(6), 'Phê duyệt chương trình khuyến mãi toàn hệ thống');
     END IF;
+
+    SELECT MAX(id) INTO v_promo_id FROM promotions WHERE code = 'TV2FREE100';
+    IF v_promo_id IS NULL THEN
+        INSERT INTO promotions (facility_id, code, is_enabled) VALUES (NULL, 'TV2FREE100', TRUE);
+        SET v_promo_id = LAST_INSERT_ID();
+        INSERT INTO promotion_versions (promotion_id, proposed_by, decided_by, name, discount_type, discount_value, min_subtotal, starts_at, ends_at, approval, decided_at, decision_note)
+        VALUES (v_promo_id, v_owner_uid, v_owner_uid, 'Kiểm thử đặt sân 0 đồng', 'PERCENT', 100.00, 0,
+                DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 1 DAY), DATE_ADD(UTC_TIMESTAMP(6), INTERVAL 90 DAY),
+                'APPROVED', UTC_TIMESTAMP(6), 'Mã thử của dữ liệu mẫu TV2');
+    END IF;
+
+    -- 8. Danh mục sản phẩm F&B & phụ trợ bán tại quầy (TV3)
+    INSERT IGNORE INTO products (sku, name, is_active) VALUES
+        ('AQUA_500', 'Nước suối Aquafina 500ml', TRUE),
+        ('REVIVE_500', 'Nước bù khoáng Revive 500ml', TRUE),
+        ('SHUTTLE_YN', 'Ống cầu lông Yonex AS-30 (12 trái)', TRUE),
+        ('GRIP_YN', 'Quấn cán vợt Yonex chính hãng', TRUE);
+
+    INSERT IGNORE INTO facility_inventory (facility_id, product_id, on_hand, unit_price)
+    SELECT f.id, p.id,
+           CASE p.sku
+               WHEN 'AQUA_500' THEN 60
+               WHEN 'REVIVE_500' THEN 45
+               WHEN 'SHUTTLE_YN' THEN 20
+               ELSE 35
+           END,
+           CASE p.sku
+               WHEN 'AQUA_500' THEN 10000
+               WHEN 'REVIVE_500' THEN 15000
+               WHEN 'SHUTTLE_YN' THEN 320000
+               ELSE 25000
+           END
+    FROM facilities f
+    CROSS JOIN products p
+    WHERE f.code IN ('DN_HAICHAU', 'DN_THANHKHE', 'DN_SONTRA')
+      AND p.sku IN ('AQUA_500', 'REVIVE_500', 'SHUTTLE_YN', 'GRIP_YONEX', 'GRIP_YN');
 
     COMMIT;
     SET v_started = FALSE;

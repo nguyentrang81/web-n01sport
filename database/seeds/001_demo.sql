@@ -62,6 +62,7 @@ BEGIN
         VALUES(owner_id,'DEMO_DN','Cơ sở thể thao mẫu','Địa chỉ minh họa, Đà Nẵng','Phường mẫu');
         SET facility_id_value=LAST_INSERT_ID();
     END IF;
+    UPDATE facilities SET area_code='HAI_CHAU' WHERE id=facility_id_value AND area_code IS NULL;
     SELECT MAX(id) INTO customer_id_value FROM customers WHERE user_id=user_id_value;
     IF customer_id_value IS NULL THEN
         INSERT INTO customers(user_id,home_facility_id,full_name)
@@ -84,13 +85,13 @@ BEGIN
         IF NOT EXISTS(SELECT 1 FROM court_hours WHERE court_id=court_id_value AND weekday=day_no
                       AND (valid_to IS NULL OR valid_to>local_day)) THEN
             INSERT INTO court_hours(court_id,weekday,opens_at,closes_at,valid_from)
-            VALUES(court_id_value,day_no,'06:00:00','23:00:00',local_day);
+            VALUES(court_id_value,day_no,'04:00:00','22:00:00',local_day);
         END IF;
         IF NOT EXISTS(SELECT 1 FROM court_prices WHERE court_id=court_id_value AND weekday=day_no
                       AND approval='APPROVED' AND (valid_to IS NULL OR valid_to>local_day)) THEN
             INSERT INTO court_prices(court_id,proposed_by,decided_by,weekday,starts_time,ends_time,
                                      hourly_rate,valid_from,approval,decided_at)
-            VALUES(court_id_value,owner_id,owner_id,day_no,'06:00:00','23:00:00',
+            VALUES(court_id_value,owner_id,owner_id,day_no,'04:00:00','22:00:00',
                    100000,local_day,'APPROVED',UTC_TIMESTAMP(6));
         END IF;
         SET day_no=day_no+1;

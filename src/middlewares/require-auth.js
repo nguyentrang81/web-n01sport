@@ -1,9 +1,11 @@
 const userModel = require('../models/user.model');
+const notificationModel = require('../models/notification.model');
 
 async function attachCurrentUser(req, res, next) {
   res.locals.currentUser = null;
   res.locals.currentRoles = [];
   res.locals.currentPath = req.path;
+  res.locals.unreadNotificationCount = 0;
 
   // Flash message helper
   res.locals.flash = (req.session && req.session.flash) || null;
@@ -43,6 +45,7 @@ async function attachCurrentUser(req, res, next) {
 
     res.locals.currentUser = req.user;
     res.locals.currentRoles = roles.map((r) => r.code);
+    res.locals.unreadNotificationCount = await notificationModel.countUnread(req.user.id).catch(() => 0);
     return next();
   } catch (error) {
     return next(error);

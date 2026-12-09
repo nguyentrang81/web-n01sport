@@ -1,0 +1,56 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+    <div class="section-header">
+      <div><h1 class="section-title"><%= current.court_name %></h1><p><%= current.code %> · <%= current.facility_name %></p></div>
+      <a class="btn btn-outline" href="/tai-khoan/lich-dat">Về lịch đặt</a>
+    </div>
+    <div class="card tv2-stack">
+      <dl class="tv2-details">
+        <dt>Trạng thái booking</dt><dd><strong><%= bookingLabels[current.status] %></strong></dd>
+        <dt>Giờ chơi</dt><dd><%= formatDateTime(current.start_at) %> – <%= formatDateTime(current.end_at) %></dd>
+        <dt>Tiền sân</dt><dd><%= money(current.court_fee) %></dd>
+        <dt>Giảm giá</dt><dd><%= money(current.discount_amount) %></dd>
+        <dt>Tiền phải trả</dt><dd><strong><%= money(current.amount_due) %></strong></dd>
+        <% if (current.status === 'PENDING_PAYMENT') { %><dt>Hạn giữ sân</dt><dd><%= formatDateTime(current.expires_at) %></dd><% } %>
+      </dl>
+      <% if (current.status === 'PENDING_PAYMENT' && !current.can_pay) { %>
+        <p>Lịch đang bị chặn hoặc đã hết thời gian giữ. Không thể tạo QR cho lượt này.</p>
+      <% } %>
+      <div class="tv2-inline">
+        <% if (current.can_pay && mockEnabled) { %>
+          <form method="post" action="/tai-khoan/lich-dat/<%= current.id %>/thanh-toan">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn-primary">Mở QR thanh toán thử</button>
+          </form>
+        <% } %>
+        <% if (payments.some(item => item.status === 'SUCCEEDED')) { %>
+          <a class="btn btn-outline" href="/tai-khoan/lich-dat/<%= current.id %>/bien-nhan">Xem biên nhận</a>
+        <% } %>
+        <% if (current.can_cancel) { %>
+          <form method="post" action="/tai-khoan/lich-dat/<%= current.id %>/huy" onsubmit="return confirm('Bạn muốn hủy lịch này? Khoản đã thanh toán không được hoàn khi tự hủy.')">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn-danger-outline">Tự hủy lịch</button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+    <% if (refunds.length) { %>
+      <section class="card tv2-stack"><h2>Khoản hoàn</h2>
+        <% refunds.forEach(row => { %>
+          <p><%= money(row.amount) %> · <%= row.status === 'SUCCEEDED' ? 'Đã hoàn tiền' :
+            row.status === 'FAILED' ? 'Hoàn tiền thất bại' : row.request_status === 'REJECTED' ? 'Từ chối hoàn' : 'Đang xử lý hoàn' %>
+            <% if (row.payment_status === 'LATE_SUCCESS') { %> (đối soát khoản thu)<% } %></p>
+        <% }); %>
+      </section>
+    <% } %>
+    <section class="card tv2-stack"><h2>Lịch sử booking</h2>
+      <% history.forEach(entry => { %>
+        <p><%= formatDateTime(entry.changed_at) %> · <%= bookingLabels[entry.to_status] %><%= entry.reason ? ' · ' + entry.reason : '' %></p>
+      <% }); %>
+    </section>
+  </div>
+</main>
+<%- include('../../partials/footer') %>

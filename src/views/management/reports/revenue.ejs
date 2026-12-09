@@ -1,0 +1,143 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<%
+  const activeGroupBy = typeof groupBy !== 'undefined' ? groupBy : 'day';
+  const activeServiceType = typeof serviceType === 'string' ? serviceType : '';
+  const timeline = typeof periodSeries !== 'undefined' ? periodSeries : [];
+  const chartSeries = [...timeline].reverse();
+  const maxPeriodVal = Math.max(1, ...chartSeries.map(i => Math.max(0, Number(i.courtNet || 0)) + Math.max(0, Number(i.serviceNet || 0))));
+  const maxFacilityVal = Math.max(1, ...(rows || []).map(r => Math.max(0, Number(r.courtNet ?? r.net ?? 0)) + Math.max(0, Number(r.serviceNet ?? 0))));
+  const courtNetTotal = totals.courtNet ?? totals.net ?? 0;
+  const serviceNetTotal = totals.serviceNet ?? 0;
+%>
+<main class="main-content"><div class="container tv2-stack">
+  <%- include('../../partials/flash') %>
+  <%- include('../../partials/sidebar') %>
+  <div class="section-header">
+    <div>
+      <span class="badge badge-green" style="margin-bottom:0.35rem;">Thống kê tài chính</span>
+      <h1 class="section-title">Báo cáo doanh thu sân &amp; dịch vụ</h1>
+    </div>
+  </div>
+  <form method="get" class="filter-bar">
+    <div class="filter-item">
+      <label class="form-label" for="rev_from">Từ ngày</label>
+      <input id="rev_from" class="form-control" type="date" name="from" value="<%= from %>" required>
+    </div>
+    <div class="filter-item">
+      <label class="form-label" for="rev_to">Đến ngày</label>
+      <input id="rev_to" class="form-control" type="date" name="to" value="<%= to %>" required>
+    </div>
+    <div class="filter-item">
+      <label class="form-label" for="rev_facility">Cơ sở</label>
+      <select id="rev_facility" class="form-control" name="facilityId">
+        <option value="">Tất cả cơ sở được phép</option>
+        <% facilities.forEach(f=>{ %><option value="<%= f.id %>" <%= Number(facilityId)===Number(f.id)?'selected':'' %>><%= f.name %></option><% }); %>
+      </select>
+    </div>
+    <div class="filter-item">
+      <label class="form-label" for="rev_service">Loại nguồn thu / dịch vụ</label>
+      <select id="rev_service" class="form-control" name="serviceType">
+        <option value="" <%= activeServiceType===''?'selected':'' %>>Tất cả (Tiền sân + Dịch vụ)</option>
+        <option value="COURT" <%= activeServiceType==='COURT'?'selected':'' %>>Chỉ doanh thu sân</option>
+        <option value="SERVICE" <%= activeServiceType==='SERVICE'?'selected':'' %>>Tất cả dịch vụ ngoài sân</option>
+        <option value="SALE" <%= activeServiceType==='SALE'?'selected':'' %>>Bán hàng F&amp;B tại quầy</option>
+        <option value="RENT" <%= activeServiceType==='RENT'?'selected':'' %>>Thuê dụng cụ &amp; phụ thu</option>
+      </select>
+    </div>
+    <div class="filter-item">
+      <label class="form-label" for="rev_group">Nhóm theo kỳ</label>
+      <select id="rev_group" class="form-control" name="groupBy">
+        <option value="day" <%= activeGroupBy==='day'?'selected':'' %>>Theo ngày</option>
+        <option value="month" <%= activeGroupBy==='month'?'selected':'' %>>Theo tháng</option>
+      </select>
+    </div>
+    <div><button class="btn btn-primary">Xem báo cáo</button></div>
+  </form>
+  <p style="font-size:0.88rem;color:var(--slate-600);"><%= basis %>. Thu ròng = đã thu hợp lệ − đã hoàn thành công. Tiền cọc và hoàn đang chờ xử lý không tính giảm trừ trực tiếp.</p>
+  <div class="stats-grid" style="margin-bottom:0;">
+    <div class="stat-card">
+      <span class="stat-label">Doanh thu sân ròng</span>
+      <span class="stat-value"><%= money(courtNetTotal) %></span>
+      <span style="font-size:0.82rem;color:var(--slate-500);">Đã thu <%= money(totals.courtCollected ?? totals.collected) %> · Hoàn <%= money(totals.courtRefunded ?? totals.refunded) %></span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Doanh thu dịch vụ (F&amp;B / phụ trợ)</span>
+      <span class="stat-value"><%= money(serviceNetTotal) %></span>
+      <span style="font-size:0.82rem;color:var(--slate-500);">Bán hàng: <%= money(totals.saleNet ?? 0) %></span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Tổng thu ròng toàn kỳ</span>
+      <span class="stat-value"><%= money(totals.net) %></span>
+      <span style="font-size:0.82rem;color:var(--slate-500);">Đã thu: <%= money(totals.collected) %> · Đã hoàn: <%= money(totals.refunded) %></span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Đã duyệt, đang chờ hoàn</span>
+      <span class="stat-value" style="color:var(--amber-600);"><%= money(totals.pending) %></span>
+      <span style="font-size:0.82rem;color:var(--slate-500);">Theo ngày duyệt trong kỳ</span>
+    </div>
+  </div>
+  <div class="card tv2-stack" aria-label="Biểu đồ doanh thu">
+    <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+      <h2 class="card-title">Biểu đồ doanh thu theo <%= activeGroupBy === 'month' ? 'tháng' : 'ngày' %> &amp; cơ sở</h2>
+      <div style="display:flex;gap:1rem;font-size:0.84rem;color:var(--slate-600);">
+        <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:12px;height:12px;border-radius:3px;background:var(--green-600);display:inline-block;"></span> Doanh thu sân</span>
+        <span style="display:inline-flex;align-items:center;gap:0.35rem;"><span style="width:12px;height:12px;border-radius:3px;background:#0284c7;display:inline-block;"></span> Doanh thu dịch vụ</span>
+      </div>
+    </div>
+    <% if (chartSeries.length) { %>
+      <div class="tv2-stack" style="gap:0.65rem;">
+        <% chartSeries.forEach(item => {
+          const cVal = Math.max(0, Number(item.courtNet || 0));
+          const sVal = Math.max(0, Number(item.serviceNet || 0));
+          const cPct = Math.round((cVal / maxPeriodVal) * 100);
+          const sPct = Math.round((sVal / maxPeriodVal) * 100);
+        %>
+          <div style="display:grid;grid-template-columns:110px 1fr 140px;align-items:center;gap:0.75rem;">
+            <strong style="font-size:0.88rem;color:var(--slate-700);"><%= item.period %></strong>
+            <div style="height:22px;background:var(--slate-100);border-radius:6px;overflow:hidden;display:flex;">
+              <% if (cPct > 0) { %><div style="width:<%= cPct %>%;background:var(--green-600);" title="Tiền sân: <%= money(cVal) %>"></div><% } %>
+              <% if (sPct > 0) { %><div style="width:<%= sPct %>%;background:#0284c7;" title="Dịch vụ: <%= money(sVal) %>"></div><% } %>
+            </div>
+            <span style="text-align:right;font-weight:700;font-size:0.88rem;"><%= money(item.net) %></span>
+          </div>
+        <% }); %>
+      </div>
+    <% } else if (rows && rows.some(r => Number(r.net || 0) > 0)) { %>
+      <div class="tv2-stack" style="gap:0.65rem;">
+        <% rows.forEach(r => {
+          const cVal = Math.max(0, Number(r.courtNet ?? r.net ?? 0));
+          const sVal = Math.max(0, Number(r.serviceNet ?? 0));
+          const cPct = Math.round((cVal / maxFacilityVal) * 100);
+          const sPct = Math.round((sVal / maxFacilityVal) * 100);
+        %>
+          <div style="display:grid;grid-template-columns:180px 1fr 140px;align-items:center;gap:0.75rem;">
+            <strong style="font-size:0.88rem;color:var(--slate-700);"><%= r.name %></strong>
+            <div style="height:22px;background:var(--slate-100);border-radius:6px;overflow:hidden;display:flex;">
+              <% if (cPct > 0) { %><div style="width:<%= cPct %>%;background:var(--green-600);" title="Tiền sân: <%= money(cVal) %>"></div><% } %>
+              <% if (sPct > 0) { %><div style="width:<%= sPct %>%;background:#0284c7;" title="Dịch vụ: <%= money(sVal) %>"></div><% } %>
+            </div>
+            <span style="text-align:right;font-weight:700;font-size:0.88rem;"><%= money(r.net) %></span>
+          </div>
+        <% }); %>
+      </div>
+    <% } else { %>
+      <p style="text-align:center;color:var(--slate-500);padding:0.75rem 0;">Chưa có số liệu phát sinh trong kỳ để vẽ biểu đồ.</p>
+    <% } %>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Chi tiết theo cơ sở</h2></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Cơ sở</th><th>Doanh thu sân</th><th>Doanh thu dịch vụ</th><th>Đã thu</th><th>Đã hoàn</th><th>Thu ròng</th><th>Đang chờ hoàn</th></tr></thead><tbody>
+      <% rows.forEach(r=>{ %><tr><td><strong><%= r.name %></strong></td><td><%= money(r.courtNet ?? r.net) %></td><td><%= money(r.serviceNet ?? 0) %></td><td><%= money(r.collected) %></td><td><%= money(r.refunded) %></td><td><strong><%= money(r.net) %></strong></td><td><%= money(r.pending) %></td></tr><% }); %>
+      <% if (!rows.length) { %><tr><td colspan="7" style="text-align:center;color:var(--slate-500);">Chưa có dữ liệu doanh thu theo cơ sở trong kỳ.</td></tr><% } %>
+    </tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Doanh thu theo <%= activeGroupBy === 'month' ? 'tháng' : 'ngày' %></h2></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th><%= activeGroupBy === 'month' ? 'Tháng' : 'Ngày' %></th><th>Doanh thu sân</th><th>Doanh thu dịch vụ</th><th>Đã thu</th><th>Đã hoàn</th><th>Tổng thu ròng</th></tr></thead><tbody>
+      <% timeline.forEach(item=>{ %><tr><td><strong><%= item.period %></strong></td><td><%= money(item.courtNet) %></td><td><%= money(item.serviceNet) %></td><td><%= money(item.collected) %></td><td><%= money(item.refunded) %></td><td><strong><%= money(item.net) %></strong></td></tr><% }); %>
+      <% if (!timeline.length) { %><tr><td colspan="6" style="text-align:center;color:var(--slate-500);">Chưa có phát sinh thu/hoàn trong khoảng thời gian đã chọn.</td></tr><% } %>
+    </tbody></table></div>
+  </div>
+</div></main>
+<%- include('../../partials/footer') %>

@@ -157,180 +157,80 @@ async function findCourtById(courtId) {
   };
 }
 
-async function searchPublicCourts(filters = {}) {
-  const conditions = [`c.status = 'ACTIVE'`, `f.status = 'ACTIVE'`];
-  const params = [];
-
-  if (filters.q && String(filters.q).trim()) {
-    const kw = `%${String(filters.q).trim()}%`;
-    conditions.push(`(c.name LIKE ? OR f.name LIKE ? OR f.address LIKE ? OR f.ward_name LIKE ?)`);
-    params.push(kw, kw, kw, kw);
-  }
-
-  if (filters.mon && String(filters.mon).trim()) {
-    if (/^\d+$/.test(String(filters.mon).trim())) {
-      conditions.push(`c.sport_type_id = ?`);
-      params.push(Number(filters.mon));
-    } else {
-      conditions.push(`s.name = ?`);
-      params.push(String(filters.mon).trim());
-    }
-  }
-
-  if (filters.khuVuc && String(filters.khuVuc).trim()) {
-    const kv = String(filters.khuVuc).trim();
-    conditions.push(`(f.district_label = ? OR f.ward_name LIKE ?)`);
-    params.push(kv, `%${kv}%`);
-  }
-
-  if (filters.facilityId && Number(filters.facilityId) > 0) {
-    conditions.push(`c.facility_id = ?`);
-    params.push(Number(filters.facilityId));
-  }
-
+async function listImages(courtId) {
   const [rows] = await pool.execute(
-    `SELECT c.id, c.facility_id, c.sport_type_id, c.code, c.name, c.description, c.status,
-            s.name AS sport_name,
-            f.name AS facility_name, f.code AS facility_code, f.address AS facility_address,
-            f.district_label, f.ward_name, f.contact_phone,
-            (SELECT MIN(cp.hourly_rate)
-             FROM court_prices cp
-             WHERE cp.court_id = c.id AND cp.approval = 'APPROVED'
-               AND (cp.valid_to IS NULL OR cp.valid_to > DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR))) AS min_rate,
-            (SELECT MAX(cp.hourly_rate)
-             FROM court_prices cp
-             WHERE cp.court_id = c.id AND cp.approval = 'APPROVED'
-               AND (cp.valid_to IS NULL OR cp.valid_to > DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR))) AS max_rate,
-            (SELECT CONCAT(DATE_FORMAT(MIN(ch.opens_at), '%H:%i'), ' - ', DATE_FORMAT(MAX(ch.closes_at), '%H:%i'))
-             FROM court_hours ch
-             WHERE ch.court_id = c.id
-               AND (ch.valid_to IS NULL OR ch.valid_to > DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR))) AS open_hours_label
-     FROM courts c
-     JOIN facilities f ON f.id = c.facility_id
-     JOIN sport_types s ON s.id = c.sport_type_id
-     WHERE ${conditions.join(' AND ')}
-     ORDER BY (f.code = 'DEMO_DN') ASC, f.id ASC, c.id ASC`,
-    params
+    'SELECT image_url FROM court_images WHERE court_id=? ORDER BY sort_order,id', [courtId]
   );
+  return rows.filter(row => /^(https?:\/\/|\/(?!\/))/i.test(row.image_url));
+}
 
-  // Attach amenities for each court card
-  if (rows.length > 0) {
-    const courtIds = rows.map((r) => r.id);
-    const ph = courtIds.map(() => '?').join(', ');
-    const [amRows] = await pool.execute(
-      `SELECT ca.court_id, a.name
-       FROM court_amenities ca
-       JOIN amenities a ON a.id = ca.amenity_id
-       WHERE ca.court_id IN (${ph})
-       ORDER BY a.id ASC`,
-      courtIds
-    );
-    const amMap = new Map();
-    for (const ar of amRows) {
-      if (!amMap.has(ar.court_id)) amMap.set(ar.court_id, []);
-      amMap.get(ar.court_id).push(ar.name);
-    }
-    for (const r of rows) {
-      r.amenityNames = amMap.get(r.id) || [];
-    }
-  }
-
+async function listAreas() {
+  const [rows] = await pool.execute('SELECT code,name FROM facility_areas ORDER BY name');
   return rows;
 }
 
-async function getCourtDailySlots(courtId, dateStr) {
-  const d = new Date(`${dateStr}T00:00:00Z`);
-  const utcDay = Number.isNaN(d.getTime()) ? new Date().getUTCDay() : d.getUTCDay();
-  const isoWeekday = utcDay === 0 ? 7 : utcDay;
+async function searchPublicCourts(filters = {}) {
+  const { q, mon, khuVuc, facilityId, minPrice, maxPrice, day, sort } = filters;
+  const conditions = ["c.status='ACTIVE'", "f.status='ACTIVE'", "f.code<>'DEMO_DN'"];
+  const params = [day || null];
 
-  const [hours] = await pool.execute(
-    `SELECT opens_at, closes_at
-     FROM court_hours
-     WHERE court_id = ? AND weekday = ?
-       AND valid_from <= ?
-       AND (valid_to IS NULL OR ? < valid_to)
-     ORDER BY opens_at ASC`,
-    [courtId, isoWeekday, dateStr, dateStr]
-  );
-
-  const [prices] = await pool.execute(
-    `SELECT starts_time, ends_time, hourly_rate, decision_note
-     FROM court_prices
-     WHERE court_id = ? AND weekday = ?
-       AND approval = 'APPROVED'
-       AND valid_from <= ?
-       AND (valid_to IS NULL OR ? < valid_to)
-     ORDER BY starts_time ASC`,
-    [courtId, isoWeekday, dateStr, dateStr]
-  );
-
-  const [bookings] = await pool.execute(
-    `SELECT id, code, status,
-            DATE_FORMAT(start_at + INTERVAL 7 HOUR, '%H:%i') AS start_hm,
-            DATE_FORMAT(end_at + INTERVAL 7 HOUR, '%H:%i') AS end_hm
-     FROM bookings
-     WHERE court_id = ?
-       AND start_at < TIMESTAMP(?, '23:59:59') - INTERVAL 7 HOUR
-       AND end_at > TIMESTAMP(?, '00:00:00') - INTERVAL 7 HOUR
-       AND (status IN ('CONFIRMED', 'CHECKED_IN', 'COMPLETED')
-            OR (status = 'PENDING_PAYMENT' AND expires_at > UTC_TIMESTAMP(6)))`,
-    [courtId, dateStr, dateStr]
-  );
-
-  const [blocks] = await pool.execute(
-    `SELECT id, reason,
-            DATE_FORMAT(starts_at + INTERVAL 7 HOUR, '%H:%i') AS start_hm,
-            DATE_FORMAT(LEAST(ends_at, COALESCE(released_at, ends_at)) + INTERVAL 7 HOUR, '%H:%i') AS end_hm
-     FROM court_blocks
-     WHERE court_id = ?
-       AND starts_at < TIMESTAMP(?, '23:59:59') - INTERVAL 7 HOUR
-       AND LEAST(ends_at, COALESCE(released_at, ends_at)) > TIMESTAMP(?, '00:00:00') - INTERVAL 7 HOUR`,
-    [courtId, dateStr, dateStr]
-  );
-
-  // Build 1-hour visual slots from 05:00 to 23:00 (Alobo style visual slot grid)
-  const slots = [];
-  for (let h = 5; h < 23; h++) {
-    const startHm = `${String(h).padStart(2, '0')}:00`;
-    const endHm = `${String(h + 1).padStart(2, '0')}:00`;
-    const startHms = `${startHm}:00`;
-    const endHms = `${endHm}:00`;
-
-    const isOpen = hours.some((hr) => hr.opens_at <= startHms && endHms <= hr.closes_at);
-    const matchedPrice = prices.find((pr) => pr.starts_time <= startHms && startHms < pr.ends_time);
-    const isBooked = bookings.some((b) => b.start_hm < endHm && startHm < b.end_hm);
-    const isBlocked = blocks.some((bl) => bl.start_hm < endHm && startHm < bl.end_hm);
-
-    let state = 'AVAILABLE';
-    let stateLabel = 'Còn trống';
-    if (!isOpen) {
-      state = 'CLOSED';
-      stateLabel = 'Đóng cửa';
-    } else if (isBlocked) {
-      state = 'BLOCKED';
-      stateLabel = 'Bảo trì';
-    } else if (isBooked) {
-      state = 'BOOKED';
-      stateLabel = 'Đã đặt';
-    }
-
-    slots.push({
-      startHm,
-      endHm,
-      label: `${startHm} - ${endHm}`,
-      state,
-      stateLabel,
-      rate: matchedPrice ? Number(matchedPrice.hourly_rate) : null
-    });
+  if (q) {
+    conditions.push('(c.name LIKE ? OR f.name LIKE ? OR f.address LIKE ? OR a.name LIKE ?)');
+    params.push(...Array(4).fill('%' + q + '%'));
   }
+  for (const [value, condition] of [[mon, 'c.sport_type_id=?'], [khuVuc, 'a.code=?'], [facilityId, 'f.id=?']]) {
+    if (value) {
+      conditions.push(condition);
+      params.push(value);
+    }
+  }
+  if (minPrice !== undefined) { conditions.push('r.min_rate>=?'); params.push(minPrice); }
+  if (maxPrice !== undefined) { conditions.push('r.min_rate<=?'); params.push(maxPrice); }
 
-  return {
-    isoWeekday,
-    weekdayLabel: WEEKDAY_LABELS[isoWeekday],
-    hours,
-    prices,
-    slots
-  };
+  const common = `WITH d AS (SELECT COALESCE(CAST(? AS DATE), DATE(UTC_TIMESTAMP()+INTERVAL 7 HOUR)) AS day),
+    rates AS (
+      SELECT cp.court_id,MIN(cp.hourly_rate) AS min_rate,MAX(cp.hourly_rate) AS max_rate
+      FROM court_prices cp CROSS JOIN d
+      WHERE cp.approval='APPROVED' AND cp.weekday=WEEKDAY(d.day)+1
+        AND cp.valid_from<=d.day AND (cp.valid_to IS NULL OR d.day<cp.valid_to)
+      GROUP BY cp.court_id
+    )`;
+  const from = `FROM courts c JOIN facilities f ON f.id=c.facility_id
+    JOIN facility_areas a ON a.code=f.area_code JOIN sport_types s ON s.id=c.sport_type_id
+    LEFT JOIN rates r ON r.court_id=c.id CROSS JOIN d
+    WHERE ${conditions.join(' AND ')}`;
+  const priceOrder = sort === 'price_asc' ? 'r.min_rate IS NULL,r.min_rate ASC,' :
+    sort === 'price_desc' ? 'r.min_rate IS NULL,r.min_rate DESC,' : '';
+  const paging = filters.page ? 'LIMIT ? OFFSET ?' : '';
+  const limit = 12;
+  const query = `${common}
+    SELECT c.id,c.facility_id,c.code,c.name,c.description,s.name AS sport_name,f.name AS facility_name,
+      f.code AS facility_code,f.address AS facility_address,a.name AS ward_name,f.contact_phone,
+      r.min_rate,r.max_rate,
+      (SELECT CONCAT(DATE_FORMAT(MIN(h.opens_at),'%H:%i'),' – ',DATE_FORMAT(MAX(h.closes_at),'%H:%i'))
+       FROM court_hours h WHERE h.court_id=c.id AND h.weekday=WEEKDAY(d.day)+1
+         AND h.valid_from<=d.day AND (h.valid_to IS NULL OR d.day<h.valid_to)) AS open_hours_label
+    ${from} ORDER BY ${priceOrder} f.id,c.id ${paging}`;
+  const queryParams = filters.page ? [...params,limit,(filters.page-1)*limit] : params;
+  const [rows] = await pool.execute(query,queryParams);
+
+  if (rows.length) {
+    const courtIds = rows.map(row => row.id);
+    const [amenities] = await pool.execute(
+      `SELECT ca.court_id,a.name FROM court_amenities ca JOIN amenities a ON a.id=ca.amenity_id
+        WHERE ca.court_id IN (${courtIds.map(() => '?').join(',')}) ORDER BY a.id`, courtIds
+    );
+    const byCourt = new Map();
+    for (const amenity of amenities) {
+      if (!byCourt.has(amenity.court_id)) byCourt.set(amenity.court_id, []);
+      byCourt.get(amenity.court_id).push(amenity.name);
+    }
+    for (const row of rows) row.amenityNames = byCourt.get(row.id) || [];
+  }
+  if (!filters.page) return rows;
+
+  const [[count]] = await pool.execute(`${common} SELECT COUNT(*) AS total ${from}`,params);
+  return { rows, total: Number(count.total), pages: Math.max(1, Math.ceil(Number(count.total)/limit)) };
 }
 
 async function createCourt({
@@ -341,8 +241,8 @@ async function createCourt({
   name,
   description,
   amenityIds = [],
-  defaultOpensAt = '05:30:00',
-  defaultClosesAt = '23:00:00'
+  defaultOpensAt = '04:00:00',
+  defaultClosesAt = '22:00:00'
 }) {
   const cleanCode = String(code).trim().toUpperCase();
   const cleanName = String(name).trim();
@@ -587,13 +487,14 @@ async function getCourtCalendarData({ courtId, fromDate, toDate }) {
      WHERE b.court_id = ?
        AND b.start_at < TIMESTAMP(?, '23:59:59') - INTERVAL 7 HOUR
        AND b.end_at > TIMESTAMP(?, '00:00:00') - INTERVAL 7 HOUR
-       AND b.status IN ('PENDING_PAYMENT', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED')
+       AND (b.status IN ('CONFIRMED', 'CHECKED_IN', 'COMPLETED')
+         OR (b.status = 'PENDING_PAYMENT' AND b.expires_at > UTC_TIMESTAMP(6)))
      ORDER BY b.start_at ASC`,
     [courtId, toDate, fromDate]
   );
 
   const [blocks] = await pool.execute(
-    `SELECT cb.id, cb.reason, cb.starts_at, cb.ends_at, cb.released_at,
+    `SELECT cb.id, cb.incident_id, cb.reason, cb.starts_at, LEAST(cb.ends_at, COALESCE(cb.released_at, cb.ends_at)) AS effective_end_at,
             DATE_FORMAT(cb.starts_at + INTERVAL 7 HOUR, '%Y-%m-%d') AS local_date,
             DATE_FORMAT(cb.starts_at + INTERVAL 7 HOUR, '%H:%i') AS start_local_time,
             DATE_FORMAT(LEAST(cb.ends_at, COALESCE(cb.released_at, cb.ends_at)) + INTERVAL 7 HOUR, '%H:%i') AS end_local_time
@@ -606,7 +507,9 @@ async function getCourtCalendarData({ courtId, fromDate, toDate }) {
   );
 
   const [prices] = await pool.execute(
-    `SELECT id, weekday, starts_time, ends_time, hourly_rate, decision_note
+    `SELECT id, weekday, starts_time, ends_time, hourly_rate, decision_note,
+            DATE_FORMAT(valid_from, '%Y-%m-%d') AS valid_from_str,
+            DATE_FORMAT(valid_to, '%Y-%m-%d') AS valid_to_str
      FROM court_prices
      WHERE court_id = ?
        AND approval = 'APPROVED'
@@ -773,7 +676,8 @@ module.exports = {
   listCourtsForUser,
   findCourtById,
   searchPublicCourts,
-  getCourtDailySlots,
+  listAreas,
+  listImages,
   createCourt,
   updateCourt,
   configureCourtOperatingHours,

@@ -1,0 +1,79 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+    <%- include('../../partials/sidebar') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Nhân sự · Thêm hồ sơ mới</span>
+        <h1 class="section-title">Tạo hồ sơ nhân viên</h1>
+        <p class="section-subtitle">
+          Tạo mới hồ sơ trong bảng nhân sự cơ sở. Việc cấp tài khoản đăng nhập hoặc phân quyền hệ thống do Quản trị viên thực hiện riêng.
+        </p>
+      </div>
+      <a href="/quan-ly/nhan-vien" class="btn btn-outline">← Quay lại danh sách</a>
+    </div>
+
+    <div class="card" style="max-width:760px;margin:0 auto;width:100%;">
+      <% if (errors && errors.general) { %>
+        <div class="alert alert-error"><span><%= errors.general %></span></div>
+      <% } %>
+
+      <form method="post" action="/quan-ly/nhan-vien" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="emp_facility">Cơ sở quản lý <span class="required">*</span></label>
+            <select id="emp_facility" name="facility_id" class="form-control <%= errors.facility_id ? 'is-invalid' : '' %>" required>
+              <% facilities.forEach(f => { %>
+                <option value="<%= f.id %>" <%= String(formData.facility_id) === String(f.id) ? 'selected' : '' %>><%= f.name %></option>
+              <% }); %>
+            </select>
+            <% if (errors.facility_id) { %><div class="field-error"><%= errors.facility_id %></div><% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="emp_code">Mã nhân viên <span class="required">*</span></label>
+            <input id="emp_code" name="employee_code" class="form-control <%= errors.employee_code ? 'is-invalid' : '' %>"
+              value="<%= formData.employee_code || '' %>" placeholder="Ví dụ: NV_HC_002" required />
+            <% if (errors.employee_code) { %><div class="field-error"><%= errors.employee_code %></div><% } %>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="emp_name">Họ và tên <span class="required">*</span></label>
+            <input id="emp_name" name="full_name" class="form-control <%= errors.full_name ? 'is-invalid' : '' %>"
+              value="<%= formData.full_name || '' %>" placeholder="Ví dụ: Nguyễn Minh Tâm" required />
+            <% if (errors.full_name) { %><div class="field-error"><%= errors.full_name %></div><% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="emp_phone">Số điện thoại</label>
+            <input id="emp_phone" name="phone" class="form-control <%= errors.phone ? 'is-invalid' : '' %>"
+              value="<%= formData.phone || '' %>" placeholder="Ví dụ: 0905123456" />
+            <% if (errors.phone) { %><div class="field-error"><%= errors.phone %></div><% } %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="emp_link_email">Email tài khoản sẵn có muốn liên kết (tùy chọn)</label>
+          <input id="emp_link_email" type="email" name="link_email" class="form-control <%= errors.link_email ? 'is-invalid' : '' %>"
+            value="<%= formData.link_email || '' %>" placeholder="Để trống nếu chưa có tài khoản đăng nhập" />
+          <% if (errors.link_email) { %><div class="field-error"><%= errors.link_email %></div><% } %>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:0.75rem;margin-top:0.5rem;">
+          <a href="/quan-ly/nhan-vien" class="btn btn-outline">Hủy</a>
+          <button type="submit" class="btn btn-primary">Lưu hồ sơ nhân viên</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

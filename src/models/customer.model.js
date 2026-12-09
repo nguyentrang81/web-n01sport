@@ -17,11 +17,18 @@ async function ensureCustomerProfileForUser(user) {
   const existing = await findByUserId(user.id);
   if (existing) return existing;
 
-  const [result] = await pool.execute(
-    `INSERT INTO customers (user_id, full_name, phone)
-     VALUES (?, ?, ?)`,
-    [user.id, user.full_name, user.phone || null]
-  );
+  let result;
+  try {
+    [result] = await pool.execute(
+      `INSERT INTO customers (user_id, full_name, phone) VALUES (?, ?, ?)`,
+      [user.id, user.full_name, user.phone || null]
+    );
+  } catch (error) {
+    if (error.code !== 'ER_DUP_ENTRY') throw error;
+    const concurrent = await findByUserId(user.id);
+    if (!concurrent) throw error;
+    return concurrent;
+  }
 
   return {
     id: result.insertId,

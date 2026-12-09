@@ -190,12 +190,12 @@ function validateOperatingHoursInput(body = {}) {
     errors.weekdays = 'Vui lòng chọn ít nhất một thứ trong tuần.';
   }
 
-  if (!opensAt) {
-    errors.opens_at = 'Giờ mở cửa không hợp lệ.';
+  if (!opensAt || !/^\d{2}:(00|30):00$/.test(opensAt) || opensAt < '04:00:00') {
+    errors.opens_at = 'Chọn mốc 30 phút từ 04:00.';
   }
 
-  if (!closesAt) {
-    errors.closes_at = 'Giờ đóng cửa không hợp lệ.';
+  if (!closesAt || !/^\d{2}:(00|30):00$/.test(closesAt) || closesAt > '22:00:00') {
+    errors.closes_at = 'Chọn mốc 30 phút đến 22:00.';
   }
 
   if (opensAt && closesAt && opensAt >= closesAt) {
