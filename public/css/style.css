@@ -2002,8 +2002,8 @@ main.main-content {
   color: #0f172a;
   font-size: 0.8rem;
   font-weight: 800;
-  min-width: 155px;
-  max-width: 190px;
+  min-width: 84px;
+  max-width: 96px;
   padding: 0.5rem 0.65rem;
   text-align: left;
   border-right: 1px solid #94a3b8;
@@ -2026,17 +2026,15 @@ main.main-content {
 .alobo-court-th {
   background: #d8f5e3;
   color: #065f46;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 700;
   padding: 0.55rem 0.65rem;
   text-align: left;
   border-right: 1px solid #94a3b8;
   border-bottom: 1px solid #cbd5e1;
-  min-width: 155px;
-  max-width: 190px;
+  min-width: 84px;
+  max-width: 96px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .alobo-court-th.is-current-court {

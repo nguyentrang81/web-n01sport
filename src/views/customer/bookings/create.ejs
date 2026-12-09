@@ -93,10 +93,11 @@
               </tr>
             </thead>
             <tbody>
-              <% courtRows.forEach((row) => { %>
+              <% courtRows.forEach((row, rowIdx) => { %>
+                <% const shortLabel = `Sân ${rowIdx + 1}`; %>
                 <tr data-court-id="<%= row.court.id %>" data-court-name="<%= row.court.name %>">
-                  <th class="alobo-sticky-col alobo-court-th <%= Number(row.court.id) === Number(schedule.court.id) ? 'is-current-court' : '' %>">
-                    <%= row.court.name %>
+                  <th class="alobo-sticky-col alobo-court-th <%= Number(row.court.id) === Number(schedule.court.id) ? 'is-current-court' : '' %>" title="<%= row.court.name %>">
+                    <%= shortLabel %>
                   </th>
                   <% row.slots.forEach((slot, idx) => { %>
                     <%
