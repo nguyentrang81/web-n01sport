@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Profile Tabs switcher
+  // Profile & Admin Tabs switcher
   const tabButtons = document.querySelectorAll('[data-tab-target]');
   const tabPanes = document.querySelectorAll('[data-tab-pane]');
   if (tabButtons.length > 0) {
@@ -29,5 +29,24 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       });
     });
+  }
+
+  // Admin Role Grant dynamic basis selector
+  const roleSelect = document.querySelector('[data-role-select]');
+  if (roleSelect) {
+    const syncBasisPanels = () => {
+      const selected = roleSelect.value;
+      const isGlobal = ['OWNER', 'SYSTEM_ADMIN', 'CUSTOMER'].includes(selected);
+      document.querySelectorAll('[data-role-basis]').forEach((panel) => {
+        const key = panel.getAttribute('data-role-basis');
+        if (key === 'GLOBAL') {
+          panel.style.display = isGlobal ? '' : 'none';
+        } else {
+          panel.style.display = key === selected ? '' : 'none';
+        }
+      });
+    };
+    roleSelect.addEventListener('change', syncBasisPanels);
+    syncBasisPanels();
   }
 });

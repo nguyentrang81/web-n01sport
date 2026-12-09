@@ -1,0 +1,295 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../../partials/flash') %>
+
+    <nav class="mgmt-subnav" aria-label="Điều hướng quản trị hệ thống">
+      <a href="/quan-tri/tai-khoan" class="mgmt-tab">Danh sách tài khoản</a>
+      <a href="/quan-tri/tai-khoan/them" class="mgmt-tab active">+ Tạo / Liên kết tài khoản nội bộ</a>
+      <a href="/quan-tri/nhat-ky" class="mgmt-tab">Nhật ký thao tác</a>
+    </nav>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Quản trị hệ thống · Nhân sự nội bộ</span>
+        <h1 class="section-title">Tạo &amp; Liên kết tài khoản nội bộ</h1>
+        <p class="section-subtitle">
+          Cấp tài khoản đăng nhập mới hoặc liên kết tài khoản sẵn có với hồ sơ nhân viên để chuẩn bị cấp quyền vận hành theo phạm vi cơ sở.
+        </p>
+      </div>
+      <a href="/quan-tri/tai-khoan" class="btn btn-outline">← Quay lại danh sách tài khoản</a>
+    </div>
+
+    <div class="card" style="max-width:860px;margin:0 auto;">
+      <div class="tabs-nav">
+        <button
+          type="button"
+          class="tab-btn <%= formData.mode !== 'link' ? 'active' : '' %>"
+          data-tab-target="create-internal"
+        >
+          Tạo tài khoản nội bộ mới
+        </button>
+        <button
+          type="button"
+          class="tab-btn <%= formData.mode === 'link' ? 'active' : '' %>"
+          data-tab-target="link-existing"
+        >
+          Liên kết tài khoản sẵn có với hồ sơ nhân viên
+        </button>
+      </div>
+
+      <% if (errors && (errors.general || errors.contact)) { %>
+        <div class="alert alert-error">
+          <span><%= errors.general || errors.contact %></span>
+        </div>
+      <% } %>
+
+      <!-- Tab 1: Create New Internal Account -->
+      <div class="tab-pane <%= formData.mode !== 'link' ? 'active' : '' %>" data-tab-pane="create-internal">
+        <form action="/quan-tri/tai-khoan" method="POST" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input type="hidden" name="mode" value="create" />
+
+          <div class="form-group">
+            <label class="form-label" for="adm_full_name">Họ và tên <span class="required">*</span></label>
+            <input
+              type="text"
+              id="adm_full_name"
+              name="full_name"
+              class="form-control <%= errors && errors.full_name ? 'is-invalid' : '' %>"
+              placeholder="Ví dụ: Nguyễn Hoàng Nam"
+              value="<%= formData.full_name %>"
+              required
+            />
+            <% if (errors && errors.full_name) { %>
+              <div class="field-error"><%= errors.full_name %></div>
+            <% } %>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="adm_email">Email đăng nhập</label>
+              <input
+                type="email"
+                id="adm_email"
+                name="email"
+                class="form-control <%= errors && errors.email ? 'is-invalid' : '' %>"
+                placeholder="nhanvien@n01sport.vn"
+                value="<%= formData.email %>"
+              />
+              <% if (errors && errors.email) { %>
+                <div class="field-error"><%= errors.email %></div>
+              <% } %>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="adm_phone">Số điện thoại</label>
+              <input
+                type="tel"
+                id="adm_phone"
+                name="phone"
+                class="form-control <%= errors && errors.phone ? 'is-invalid' : '' %>"
+                placeholder="0905123456"
+                value="<%= formData.phone %>"
+              />
+              <% if (errors && errors.phone) { %>
+                <div class="field-error"><%= errors.phone %></div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="adm_password">Mật khẩu khởi tạo <span class="required">*</span></label>
+              <div class="password-input-wrap">
+                <input
+                  type="password"
+                  id="adm_password"
+                  name="password"
+                  class="form-control <%= errors && errors.password ? 'is-invalid' : '' %>"
+                  placeholder="Tối thiểu 6 ký tự"
+                  required
+                />
+                <button type="button" class="password-toggle-btn" data-toggle-password="adm_password">Hiện</button>
+              </div>
+              <% if (errors && errors.password) { %>
+                <div class="field-error"><%= errors.password %></div>
+              <% } %>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="adm_password_confirm">Xác nhận mật khẩu <span class="required">*</span></label>
+              <div class="password-input-wrap">
+                <input
+                  type="password"
+                  id="adm_password_confirm"
+                  name="password_confirm"
+                  class="form-control <%= errors && errors.password_confirm ? 'is-invalid' : '' %>"
+                  placeholder="Nhập lại mật khẩu"
+                  required
+                />
+                <button type="button" class="password-toggle-btn" data-toggle-password="adm_password_confirm">Hiện</button>
+              </div>
+              <% if (errors && errors.password_confirm) { %>
+                <div class="field-error"><%= errors.password_confirm %></div>
+              <% } %>
+            </div>
+          </div>
+
+          <div style="padding:1rem;border-radius:12px;background:var(--green-50);border:1px solid var(--green-200);margin-bottom:1.15rem;">
+            <strong style="display:block;color:var(--green-900);margin-bottom:0.65rem;">
+              Gắn hồ sơ nhân viên (Tùy chọn)
+            </strong>
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="adm_emp_existing">Chọn hồ sơ nhân viên chưa có tài khoản</label>
+                <select
+                  id="adm_emp_existing"
+                  name="employee_id"
+                  class="form-control <%= errors && errors.employee_id ? 'is-invalid' : '' %>"
+                >
+                  <option value="">-- Không gắn hồ sơ có sẵn --</option>
+                  <% unlinkedEmployees.forEach(function(emp) { %>
+                    <option value="<%= emp.id %>" <%= String(formData.employee_id) === String(emp.id) ? 'selected' : '' %>>
+                      [<%= emp.employee_code %>] <%= emp.full_name %>
+                      <% if (emp.active_manager_appointments > 0) { %> · Có QĐ Quản lý<% } %>
+                      <% if (emp.active_staff_assignments > 0) { %> · Có phân công NV<% } %>
+                    </option>
+                  <% }); %>
+                </select>
+                <% if (errors && errors.employee_id) { %>
+                  <div class="field-error"><%= errors.employee_id %></div>
+                <% } %>
+              </div>
+
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="adm_emp_new_code">Hoặc tạo mới hồ sơ nhân viên với mã</label>
+                <input
+                  type="text"
+                  id="adm_emp_new_code"
+                  name="new_employee_code"
+                  class="form-control <%= errors && errors.new_employee_code ? 'is-invalid' : '' %>"
+                  placeholder="Ví dụ: NV_TK_002 (để trống nếu không cần)"
+                  value="<%= formData.new_employee_code %>"
+                />
+                <% if (errors && errors.new_employee_code) { %>
+                  <div class="field-error"><%= errors.new_employee_code %></div>
+                <% } %>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="adm_init_role">Cấp nhanh vai trò toàn hệ thống (Tùy chọn)</label>
+              <select
+                id="adm_init_role"
+                name="initial_role_code"
+                class="form-control <%= errors && errors.initial_role_code ? 'is-invalid' : '' %>"
+              >
+                <option value="">-- Cấp vai trò ở bước Phân quyền sau --</option>
+                <option value="OWNER" <%= formData.initial_role_code === 'OWNER' ? 'selected' : '' %>>Chủ hệ thống</option>
+                <option value="SYSTEM_ADMIN" <%= formData.initial_role_code === 'SYSTEM_ADMIN' ? 'selected' : '' %>>Quản trị viên hệ thống</option>
+                <option value="CUSTOMER" <%= formData.initial_role_code === 'CUSTOMER' ? 'selected' : '' %>>Khách hàng</option>
+              </select>
+              <div class="form-hint">
+                Vai trò Quản lý cơ sở / Nhân viên / Huấn luyện viên được cấp tại trang Phân quyền sau khi đối chiếu căn cứ.
+              </div>
+              <% if (errors && errors.initial_role_code) { %>
+                <div class="field-error"><%= errors.initial_role_code %></div>
+              <% } %>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="adm_reason">Ghi chú / Căn cứ tiếp nhận</label>
+              <input
+                type="text"
+                id="adm_reason"
+                name="reason"
+                class="form-control"
+                placeholder="Ví dụ: Tiếp nhận đề nghị từ Quản lý cơ sở Hải Châu"
+                value="<%= formData.reason %>"
+              />
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:0.75rem;margin-top:0.5rem;">
+            <a href="/quan-tri/tai-khoan" class="btn btn-outline">Hủy</a>
+            <button type="submit" class="btn btn-primary">Tạo tài khoản nội bộ</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Tab 2: Link Existing User to Employee Profile -->
+      <div class="tab-pane <%= formData.mode === 'link' ? 'active' : '' %>" data-tab-pane="link-existing">
+        <form action="/quan-tri/tai-khoan" method="POST" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input type="hidden" name="mode" value="link" />
+
+          <div class="form-group">
+            <label class="form-label" for="link_user_id">Chọn tài khoản người dùng sẵn có <span class="required">*</span></label>
+            <select
+              id="link_user_id"
+              name="existing_user_id"
+              class="form-control <%= errors && errors.existing_user_id ? 'is-invalid' : '' %>"
+              required
+            >
+              <option value="">-- Chọn tài khoản chưa gắn hồ sơ nhân viên --</option>
+              <% unlinkedUsers.forEach(function(u) { %>
+                <option value="<%= u.id %>" <%= String(formData.existing_user_id) === String(u.id) ? 'selected' : '' %>>
+                  <%= u.full_name %> — <%= u.email || u.phone %>
+                </option>
+              <% }); %>
+            </select>
+            <% if (errors && errors.existing_user_id) { %>
+              <div class="field-error"><%= errors.existing_user_id %></div>
+            <% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="link_emp_id">Chọn hồ sơ nhân viên cần liên kết <span class="required">*</span></label>
+            <select
+              id="link_emp_id"
+              name="employee_id"
+              class="form-control <%= errors && errors.employee_id ? 'is-invalid' : '' %>"
+              required
+            >
+              <option value="">-- Chọn hồ sơ nhân viên chưa có tài khoản --</option>
+              <% unlinkedEmployees.forEach(function(emp) { %>
+                <option value="<%= emp.id %>" <%= String(formData.employee_id) === String(emp.id) ? 'selected' : '' %>>
+                  [<%= emp.employee_code %>] <%= emp.full_name %>
+                  <% if (emp.active_manager_appointments > 0) { %> · Có QĐ Quản lý<% } %>
+                  <% if (emp.active_staff_assignments > 0) { %> · Có phân công NV<% } %>
+                </option>
+              <% }); %>
+            </select>
+            <% if (errors && errors.employee_id) { %>
+              <div class="field-error"><%= errors.employee_id %></div>
+            <% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="link_reason">Lý do / Ghi chú liên kết</label>
+            <input
+              type="text"
+              id="link_reason"
+              name="reason"
+              class="form-control"
+              placeholder="Ví dụ: Liên kết tài khoản nhân sự trước khi cấp quyền cơ sở"
+              value="<%= formData.reason %>"
+            />
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:0.75rem;">
+            <a href="/quan-tri/tai-khoan" class="btn btn-outline">Hủy</a>
+            <button type="submit" class="btn btn-primary">Xác nhận liên kết hồ sơ</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

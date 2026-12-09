@@ -24,6 +24,7 @@
       <% } %>
       <%
         const isOwner = currentRoles.includes('OWNER');
+        const isAdmin = currentRoles.includes('SYSTEM_ADMIN');
         const canManage = isOwner || currentRoles.includes('FACILITY_MANAGER');
         const canOperate = canManage || currentRoles.includes('STAFF');
         const operationsLinks = [];
@@ -53,6 +54,7 @@
 
         if (isOwner) {
           operationsLinks.push(
+            { label: 'Quản lý cơ sở', href: '/chu-he-thong/co-so' },
             { label: 'Duyệt khuyến mãi', href: '/chu-he-thong/khuyen-mai' },
             { label: 'Hoàn tiền', href: '/chu-he-thong/hoan-tien' }
           );
@@ -62,6 +64,14 @@
           link.active ?? (currentPath === link.href || currentPath.startsWith(link.href + '/'))
         );
       %>
+      <% if (isAdmin) { %>
+        <li>
+          <a href="/quan-tri/tai-khoan" class="nav-link <%= currentPath.startsWith('/quan-tri/tai-khoan') ? 'active' : '' %>">Quản trị tài khoản</a>
+        </li>
+        <li>
+          <a href="/quan-tri/nhat-ky" class="nav-link <%= currentPath.startsWith('/quan-tri/nhat-ky') ? 'active' : '' %>">Nhật ký thao tác</a>
+        </li>
+      <% } %>
       <% if (operationsLinks.length) { %>
         <li>
           <details class="nav-menu">

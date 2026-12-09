@@ -1,0 +1,221 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../../partials/flash') %>
+    <%- include('../../partials/sidebar') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">
+          <%= isEdit ? 'Cập nhật cơ sở thể thao' : 'Khởi tạo cơ sở mới' %>
+        </span>
+        <h1 class="section-title">
+          <%= isEdit ? 'Chỉnh sửa: ' + facility.name : 'Thêm cơ sở thể thao mới' %>
+        </h1>
+        <p class="section-subtitle">
+          <%= isEdit
+            ? 'Cập nhật địa chỉ, khu vực, tọa độ bản đồ và số điện thoại liên hệ của cơ sở. Mọi lịch sử đặt sân và bổ nhiệm được giữ nguyên.'
+            : 'Khai báo thông tin cụm sân mới thuộc khu vực TP. Đà Nẵng để bắt đầu quản lý sân và vận hành.' %>
+        </p>
+      </div>
+      <a href="/chu-he-thong/co-so" class="btn btn-outline">← Quay lại danh sách cơ sở</a>
+    </div>
+
+    <div class="card" style="max-width:860px;margin:0 auto;">
+      <div class="card-header">
+        <h2 class="card-title">Thông tin địa điểm &amp; liên hệ</h2>
+        <% if (isEdit) { %>
+          <span class="badge badge-green">Mã: <%= facility.code %></span>
+        <% } %>
+      </div>
+
+      <% if (errors && (errors.general || errors.coordinates)) { %>
+        <div class="alert alert-error">
+          <span><%= errors.general || errors.coordinates %></span>
+        </div>
+      <% } %>
+
+      <form
+        action="<%= isEdit ? '/chu-he-thong/co-so/' + facility.id : '/chu-he-thong/co-so' %>"
+        method="POST"
+        novalidate
+      >
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fac_code">Mã cơ sở <span class="required">*</span></label>
+            <input
+              type="text"
+              id="fac_code"
+              name="code"
+              class="form-control <%= errors && errors.code ? 'is-invalid' : '' %>"
+              placeholder="Ví dụ: DN_HAICHAU_02"
+              value="<%= formData.code %>"
+              required
+            />
+            <div class="form-hint">Mã định danh duy nhất gồm chữ in hoa, số, gạch ngang hoặc gạch dưới.</div>
+            <% if (errors && errors.code) { %>
+              <div class="field-error"><%= errors.code %></div>
+            <% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="fac_name">Tên cơ sở thể thao <span class="required">*</span></label>
+            <input
+              type="text"
+              id="fac_name"
+              name="name"
+              class="form-control <%= errors && errors.name ? 'is-invalid' : '' %>"
+              placeholder="Ví dụ: Cụm sân Cầu lông & Pickleball N01 Hòa Cường"
+              value="<%= formData.name %>"
+              required
+            />
+            <% if (errors && errors.name) { %>
+              <div class="field-error"><%= errors.name %></div>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="fac_address">Địa chỉ chi tiết <span class="required">*</span></label>
+          <input
+            type="text"
+            id="fac_address"
+            name="address"
+            class="form-control <%= errors && errors.address ? 'is-invalid' : '' %>"
+            placeholder="Ví dụ: 215 Đường 30 Tháng 4, Quận Hải Châu, TP. Đà Nẵng"
+            value="<%= formData.address %>"
+            required
+          />
+          <% if (errors && errors.address) { %>
+            <div class="field-error"><%= errors.address %></div>
+          <% } %>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fac_area_code">Địa bàn phường <span class="required">*</span></label>
+            <select
+              id="fac_area_code"
+              name="area_code"
+              class="form-control <%= errors && errors.area_code ? 'is-invalid' : '' %>"
+              required
+            >
+              <option value="">-- Chọn phường tại TP. Đà Nẵng --</option>
+              <% areaOptions.forEach(function(area) { %>
+                <option value="<%= area.code %>" <%= formData.area_code === area.code ? 'selected' : '' %>>
+                  <%= area.name %>
+                </option>
+              <% }); %>
+            </select>
+            <% if (errors && errors.area_code) { %>
+              <div class="field-error"><%= errors.area_code %></div>
+            <% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="fac_district">Quận / Khu vực trung tâm</label>
+            <input
+              type="text"
+              id="fac_district"
+              name="district_label"
+              list="danang-districts"
+              class="form-control <%= errors && errors.district_label ? 'is-invalid' : '' %>"
+              placeholder="Hải Châu, Thanh Khê, Sơn Trà..."
+              value="<%= formData.district_label %>"
+            />
+            <datalist id="danang-districts">
+              <% districtOptions.forEach(function(d) { %>
+                <option value="<%= d %>"></option>
+              <% }); %>
+            </datalist>
+            <% if (errors && errors.district_label) { %>
+              <div class="field-error"><%= errors.district_label %></div>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fac_ward">Tên phường hiển thị</label>
+            <input
+              type="text"
+              id="fac_ward"
+              name="ward_name"
+              class="form-control <%= errors && errors.ward_name ? 'is-invalid' : '' %>"
+              placeholder="Để trống để tự lấy theo địa bàn đã chọn"
+              value="<%= formData.ward_name %>"
+            />
+            <% if (errors && errors.ward_name) { %>
+              <div class="field-error"><%= errors.ward_name %></div>
+            <% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="fac_phone">Số điện thoại liên hệ / Hotline</label>
+            <input
+              type="tel"
+              id="fac_phone"
+              name="contact_phone"
+              class="form-control <%= errors && errors.contact_phone ? 'is-invalid' : '' %>"
+              placeholder="Ví dụ: 02363888999"
+              value="<%= formData.contact_phone %>"
+            />
+            <% if (errors && errors.contact_phone) { %>
+              <div class="field-error"><%= errors.contact_phone %></div>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fac_lat">Vĩ độ (Latitude)</label>
+            <input
+              type="number"
+              step="0.000001"
+              id="fac_lat"
+              name="latitude"
+              class="form-control <%= errors && (errors.latitude || errors.coordinates) ? 'is-invalid' : '' %>"
+              placeholder="Ví dụ: 16.054400"
+              value="<%= formData.latitude %>"
+            />
+            <% if (errors && errors.latitude) { %>
+              <div class="field-error"><%= errors.latitude %></div>
+            <% } %>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="fac_lng">Kinh độ (Longitude)</label>
+            <input
+              type="number"
+              step="0.000001"
+              id="fac_lng"
+              name="longitude"
+              class="form-control <%= errors && (errors.longitude || errors.coordinates) ? 'is-invalid' : '' %>"
+              placeholder="Ví dụ: 108.202200"
+              value="<%= formData.longitude %>"
+            />
+            <% if (errors && errors.longitude) { %>
+              <div class="field-error"><%= errors.longitude %></div>
+            <% } %>
+          </div>
+        </div>
+        <div class="form-hint" style="margin-top:-0.65rem;margin-bottom:1.25rem;">
+          Tọa độ hỗ trợ định vị sân gần khu vực trung tâm TP. Đà Nẵng (cần nhập đủ cả Vĩ độ và Kinh độ, hoặc để trống cả hai).
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:0.75rem;">
+          <a href="/chu-he-thong/co-so" class="btn btn-outline">Hủy</a>
+          <button type="submit" class="btn btn-primary">
+            <%= isEdit ? 'Lưu thay đổi cơ sở' : 'Tạo cơ sở thể thao' %>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

@@ -1,0 +1,254 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../../partials/flash') %>
+
+    <nav class="mgmt-subnav" aria-label="Điều hướng quản trị hệ thống">
+      <a href="/quan-tri/tai-khoan" class="mgmt-tab active">Danh sách tài khoản</a>
+      <a href="/quan-tri/tai-khoan/them" class="mgmt-tab">+ Tạo / Liên kết tài khoản nội bộ</a>
+      <a href="/quan-tri/nhat-ky" class="mgmt-tab">Nhật ký thao tác</a>
+    </nav>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Quản trị hệ thống</span>
+        <h1 class="section-title">Quản lý tài khoản &amp; Phân quyền</h1>
+        <p class="section-subtitle">
+          Tạo tài khoản nội bộ gắn hồ sơ nhân viên, kiểm soát trạng thái khóa/mở khóa và cấp vai trò theo đúng căn cứ bổ nhiệm, phân công.
+        </p>
+      </div>
+      <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+        <a href="/quan-tri/nhat-ky" class="btn btn-outline">Xem nhật ký thao tác</a>
+        <a href="/quan-tri/tai-khoan/them" class="btn btn-primary">+ Tạo tài khoản nội bộ</a>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Tổng số tài khoản</span>
+        <span class="stat-value"><%= summary.total_users || 0 %></span>
+        <span style="font-size:0.82rem;color:var(--slate-500);">Toàn hệ thống N01SPORT</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Đang hoạt động</span>
+        <span class="stat-value"><%= summary.active_users || 0 %></span>
+        <span style="font-size:0.82rem;color:var(--slate-500);">Được phép đăng nhập</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Đang khóa / Vô hiệu hóa</span>
+        <span class="stat-value" style="color:var(--red-700);"><%= summary.locked_users || 0 %></span>
+        <span style="font-size:0.82rem;color:var(--slate-500);">Đã thu hồi mọi phiên cũ</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Quản trị viên hoạt động</span>
+        <span class="stat-value"><%= activeAdminCount %></span>
+        <span style="font-size:0.82rem;color:var(--slate-500);">Luôn bảo vệ ít nhất 1 quản trị viên</span>
+      </div>
+    </div>
+
+    <form action="/quan-tri/tai-khoan" method="GET" class="filter-bar">
+      <div class="filter-item" style="flex:1.5;">
+        <label class="form-label" for="adm_q">Tìm theo họ tên, email, SĐT hoặc mã nhân viên</label>
+        <input
+          type="text"
+          id="adm_q"
+          name="q"
+          class="form-control"
+          placeholder="Nhập tên, email, số điện thoại hoặc mã NV..."
+          value="<%= filters.q %>"
+        />
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="adm_role">Vai trò đang hiệu lực</label>
+        <select id="adm_role" name="roleCode" class="form-control">
+          <option value="">Tất cả vai trò</option>
+          <% roles.forEach(function(r) { %>
+            <option value="<%= r.code %>" <%= filters.roleCode === r.code ? 'selected' : '' %>>
+              <%= roleLabels[r.code] || r.name %>
+            </option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="adm_status">Trạng thái tài khoản</label>
+        <select id="adm_status" name="status" class="form-control">
+          <option value="">Tất cả trạng thái</option>
+          <option value="ACTIVE" <%= filters.status === 'ACTIVE' ? 'selected' : '' %>>Đang hoạt động</option>
+          <option value="LOCKED" <%= filters.status === 'LOCKED' ? 'selected' : '' %>>Đang tạm khóa</option>
+          <option value="DISABLED" <%= filters.status === 'DISABLED' ? 'selected' : '' %>>Đã vô hiệu hóa</option>
+          <option value="PENDING_VERIFICATION" <%= filters.status === 'PENDING_VERIFICATION' ? 'selected' : '' %>>Chờ xác minh</option>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:0.5rem;">
+        <button type="submit" class="btn btn-primary">Lọc danh sách</button>
+        <a href="/quan-tri/tai-khoan" class="btn btn-outline">Đặt lại</a>
+      </div>
+    </form>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Danh sách tài khoản (<%= total %>)</h2>
+        <span class="badge badge-slate">Trang <%= page %> / <%= pages %></span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Tài khoản &amp; Liên hệ</th>
+              <th>Hồ sơ liên kết</th>
+              <th>Vai trò đang hiệu lực</th>
+              <th>Trạng thái &amp; Phiên</th>
+              <th>Thao tác quản trị</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (accounts && accounts.length > 0) { %>
+              <% accounts.forEach(function(acc) { %>
+                <%
+                  const isSelf = currentUser && Number(currentUser.id) === Number(acc.id);
+                  const isAccAdmin = (acc.effectiveRoles || []).some(r => r.code === 'SYSTEM_ADMIN');
+                  const protectLock = isSelf || (isAccAdmin && activeAdminCount <= 1);
+                %>
+                <tr>
+                  <td>
+                    <div style="font-weight:800;color:var(--slate-900);">
+                      <%= acc.full_name %>
+                      <% if (isSelf) { %>
+                        <span class="badge badge-lime" style="margin-left:0.35rem;">Bạn</span>
+                      <% } %>
+                    </div>
+                    <div style="font-size:0.84rem;color:var(--slate-600);">
+                      <%= acc.email || 'Chưa có email' %>
+                      <% if (acc.phone) { %> · <%= acc.phone %><% } %>
+                    </div>
+                    <div style="font-size:0.78rem;color:var(--slate-500);">
+                      Ngày tạo: <%= formatDateTime(acc.created_at) %>
+                    </div>
+                  </td>
+
+                  <td>
+                    <% if (acc.employee_code) { %>
+                      <div style="margin-bottom:0.25rem;">
+                        <span class="badge badge-green">NV: <%= acc.employee_code %></span>
+                      </div>
+                    <% } %>
+                    <% if (acc.customer_id) { %>
+                      <div>
+                        <span class="badge badge-slate">Có hồ sơ Khách hàng</span>
+                      </div>
+                    <% } %>
+                    <% if (!acc.employee_code && !acc.customer_id) { %>
+                      <span style="font-size:0.83rem;color:var(--slate-500);">Tài khoản hệ thống</span>
+                    <% } %>
+                  </td>
+
+                  <td>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+                      <% if (acc.effectiveRoles && acc.effectiveRoles.length > 0) { %>
+                        <% acc.effectiveRoles.forEach(function(r) { %>
+                          <span class="badge <%= r.code === 'SYSTEM_ADMIN' ? 'badge-amber' : 'badge-green' %>">
+                            <%= roleLabels[r.code] || r.name %>
+                            <% if (r.facility_name) { %> · <%= r.facility_name %><% } %>
+                          </span>
+                        <% }); %>
+                      <% } else { %>
+                        <span style="font-size:0.83rem;color:var(--slate-500);">Chưa cấp vai trò</span>
+                      <% } %>
+                    </div>
+                  </td>
+
+                  <td>
+                    <div style="margin-bottom:0.3rem;">
+                      <% if (acc.status === 'ACTIVE') { %>
+                        <span class="badge badge-green">● <%= statusLabels[acc.status] || acc.status %></span>
+                      <% } else if (acc.status === 'LOCKED' || acc.status === 'DISABLED') { %>
+                        <span class="badge badge-red">● <%= statusLabels[acc.status] || acc.status %></span>
+                      <% } else { %>
+                        <span class="badge badge-amber">● <%= statusLabels[acc.status] || acc.status %></span>
+                      <% } %>
+                    </div>
+                    <div style="font-size:0.79rem;color:var(--slate-500);">
+                      <%= acc.active_sessions || 0 %> phiên đang hoạt động
+                    </div>
+                  </td>
+
+                  <td>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">
+                      <a href="/quan-tri/tai-khoan/<%= acc.id %>/vai-tro" class="btn btn-outline btn-sm">
+                        Phân quyền
+                      </a>
+
+                      <% if (acc.status === 'ACTIVE') { %>
+                        <% if (protectLock) { %>
+                          <button
+                            type="button"
+                            class="btn btn-outline btn-sm"
+                            disabled
+                            title="<%= isSelf ? 'Không thể tự khóa tài khoản đang đăng nhập' : 'Không thể khóa Quản trị viên hệ thống cuối cùng' %>"
+                            style="opacity:0.55;cursor:not-allowed;"
+                          >
+                            Được bảo vệ
+                          </button>
+                        <% } else { %>
+                          <form action="/quan-tri/tai-khoan/<%= acc.id %>/trang-thai" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                            <input type="hidden" name="status" value="LOCKED" />
+                            <input type="hidden" name="reason" value="Quản trị viên tạm khóa tài khoản" />
+                            <button
+                              type="submit"
+                              class="btn btn-danger-outline btn-sm"
+                              onclick="return confirm('Khóa tài khoản này và lập tức đăng xuất toàn bộ thiết bị đang hoạt động?')"
+                            >
+                              Khóa tài khoản
+                            </button>
+                          </form>
+                        <% } %>
+                      <% } else { %>
+                        <form action="/quan-tri/tai-khoan/<%= acc.id %>/trang-thai" method="POST" style="display:inline;">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                          <input type="hidden" name="status" value="ACTIVE" />
+                          <input type="hidden" name="reason" value="Quản trị viên mở khóa tài khoản" />
+                          <button type="submit" class="btn btn-primary btn-sm">
+                            Mở khóa
+                          </button>
+                        </form>
+                      <% } %>
+                    </div>
+                  </td>
+                </tr>
+              <% }); %>
+            <% } else { %>
+              <tr>
+                <td colspan="5" style="text-align:center;color:var(--slate-500);padding:2rem;">
+                  Không tìm thấy tài khoản nào phù hợp với điều kiện lọc.
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <% if (pages > 1) { %>
+        <div class="tv2-pagination" style="margin-top:1.15rem;justify-content:flex-end;">
+          <% if (page > 1) { %>
+            <a href="<%= pageUrl(page - 1) %>" class="btn btn-outline btn-sm">← Trang trước</a>
+          <% } %>
+          <span style="font-size:0.88rem;font-weight:700;color:var(--slate-600);">
+            Trang <%= page %> / <%= pages %>
+          </span>
+          <% if (page < pages) { %>
+            <a href="<%= pageUrl(page + 1) %>" class="btn btn-outline btn-sm">Trang sau →</a>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

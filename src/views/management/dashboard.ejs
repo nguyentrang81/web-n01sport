@@ -17,8 +17,11 @@
         </p>
       </div>
       <div style="display:flex;gap:0.65rem;">
-        <a href="/quan-ly/san/them" class="btn btn-primary">+ Thêm sân mới</a>
+        <% if (currentRoles && currentRoles.includes('FACILITY_MANAGER')) { %>
+          <a href="/quan-ly/san/them" class="btn btn-primary">+ Thêm sân mới</a>
+        <% } %>
         <% if (isOwner) { %>
+          <a href="/chu-he-thong/co-so" class="btn btn-primary">Quản lý cơ sở</a>
           <a href="/chu-he-thong/bang-gia/them" class="btn btn-outline">Thiết lập bảng giá</a>
         <% } %>
       </div>
@@ -94,7 +97,9 @@
                   </td>
                   <td>
                     <div style="display:flex;gap:0.4rem;">
-                      <a href="/quan-ly/san/<%= court.id %>/sua" class="btn btn-outline btn-sm">Sửa &amp; Giờ mở</a>
+                      <% if (currentRoles && currentRoles.includes('FACILITY_MANAGER')) { %>
+                        <a href="/quan-ly/san/<%= court.id %>/sua" class="btn btn-outline btn-sm">Sửa &amp; Giờ mở</a>
+                      <% } %>
                       <a href="/quan-ly/lich-san?courtId=<%= court.id %>" class="btn btn-outline btn-sm">Lịch sân</a>
                     </div>
                   </td>

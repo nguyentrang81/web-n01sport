@@ -1320,6 +1320,32 @@ main.main-content {
   color: var(--slate-700);
 }
 
+.badge-amber {
+  background: var(--amber-50);
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.badge-red {
+  background: var(--red-50);
+  color: var(--red-700);
+  border: 1px solid #fecaca;
+}
+
+.audit-json {
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  color: var(--slate-700);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-width: 360px;
+}
+
 .profile-meta-list {
   list-style: none;
   text-align: left;

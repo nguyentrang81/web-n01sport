@@ -1,0 +1,178 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../../partials/flash') %>
+
+    <nav class="mgmt-subnav" aria-label="Điều hướng quản trị hệ thống">
+      <a href="/quan-tri/tai-khoan" class="mgmt-tab">Danh sách tài khoản</a>
+      <a href="/quan-tri/tai-khoan/them" class="mgmt-tab">+ Tạo / Liên kết tài khoản nội bộ</a>
+      <a href="/quan-tri/nhat-ky" class="mgmt-tab active">Nhật ký thao tác</a>
+    </nav>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Giám sát &amp; Đối soát hệ thống</span>
+        <h1 class="section-title">Nhật ký thao tác dữ liệu</h1>
+        <p class="section-subtitle">
+          Lưu vết toàn bộ các thay đổi quan trọng trên hệ thống (chỉ đọc, bảo toàn tính nguyên vẹn lịch sử và không lưu mật khẩu hay mã phiên).
+        </p>
+      </div>
+      <span class="badge badge-lime">Tổng: <%= total %> bản ghi</span>
+    </div>
+
+    <form action="/quan-tri/nhat-ky" method="GET" class="filter-bar">
+      <div class="filter-item" style="flex:1.4;">
+        <label class="form-label" for="log_q">Từ khóa tìm kiếm</label>
+        <input
+          type="text"
+          id="log_q"
+          name="q"
+          class="form-control"
+          placeholder="Tên người dùng, loại thao tác, mã đối tượng..."
+          value="<%= filters.q %>"
+        />
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="log_actor">Người thực hiện</label>
+        <select id="log_actor" name="actorId" class="form-control">
+          <option value="">Tất cả người dùng</option>
+          <% filterOptions.actors.forEach(function(a) { %>
+            <option value="<%= a.id %>" <%= String(filters.actorId) === String(a.id) ? 'selected' : '' %>>
+              <%= a.full_name %> (<%= a.email || 'ID ' + a.id %>)
+            </option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="log_action">Loại thao tác</label>
+        <select id="log_action" name="action" class="form-control">
+          <option value="">Tất cả thao tác</option>
+          <% filterOptions.actions.forEach(function(act) { %>
+            <option value="<%= act %>" <%= filters.action === act ? 'selected' : '' %>><%= act %></option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="log_entity">Nhóm đối tượng</label>
+        <select id="log_entity" name="entityType" class="form-control">
+          <option value="">Tất cả đối tượng</option>
+          <% filterOptions.entityTypes.forEach(function(et) { %>
+            <option value="<%= et %>" <%= filters.entityType === et ? 'selected' : '' %>><%= et %></option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="log_facility">Cơ sở liên quan</label>
+        <select id="log_facility" name="facilityId" class="form-control">
+          <option value="">Toàn hệ thống</option>
+          <% filterOptions.facilities.forEach(function(f) { %>
+            <option value="<%= f.id %>" <%= String(filters.facilityId) === String(f.id) ? 'selected' : '' %>><%= f.name %></option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="filter-item" style="max-width:170px;">
+        <label class="form-label" for="log_from">Từ ngày</label>
+        <input type="date" id="log_from" name="from" class="form-control" value="<%= filters.from %>" />
+      </div>
+
+      <div class="filter-item" style="max-width:170px;">
+        <label class="form-label" for="log_to">Đến ngày</label>
+        <input type="date" id="log_to" name="to" class="form-control" value="<%= filters.to %>" />
+      </div>
+
+      <div style="display:flex;gap:0.5rem;">
+        <button type="submit" class="btn btn-primary">Tra cứu</button>
+        <a href="/quan-tri/nhat-ky" class="btn btn-outline">Đặt lại</a>
+      </div>
+    </form>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Lịch sử thay đổi dữ liệu</h2>
+        <span class="badge badge-slate">Trang <%= page %> / <%= pages %></span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Thời điểm (Giờ VN)</th>
+              <th>Người thực hiện</th>
+              <th>Hành động</th>
+              <th>Đối tượng</th>
+              <th>Cơ sở</th>
+              <th>Chi tiết ghi nhận</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (logs && logs.length > 0) { %>
+              <% logs.forEach(function(item) { %>
+                <tr>
+                  <td style="white-space:nowrap;font-weight:600;color:var(--slate-700);">
+                    <%= formatDateTime(item.created_at) %>
+                  </td>
+                  <td>
+                    <% if (item.actor_name) { %>
+                      <div style="font-weight:700;color:var(--slate-900);"><%= item.actor_name %></div>
+                      <div style="font-size:0.78rem;color:var(--slate-500);"><%= item.actor_email || '' %></div>
+                    <% } else { %>
+                      <span class="badge badge-slate">Hệ thống tự động</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <span class="badge <%= item.action.includes('LOCK') || item.action.includes('REVOKE') ? 'badge-red' : 'badge-green' %>">
+                      <%= item.action %>
+                    </span>
+                  </td>
+                  <td>
+                    <code><%= item.entity_type %></code>
+                    <span style="font-weight:700;color:var(--slate-700);">#<%= item.entity_key %></span>
+                  </td>
+                  <td style="font-size:0.85rem;">
+                    <%= item.facility_name || 'Toàn hệ thống' %>
+                  </td>
+                  <td>
+                    <% if (item.safeDetails) { %>
+                      <pre class="audit-json"><%= typeof item.safeDetails === 'string' ? item.safeDetails : JSON.stringify(item.safeDetails) %></pre>
+                    <% } else { %>
+                      <span style="color:var(--slate-500);">—</span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }); %>
+            <% } else { %>
+              <tr>
+                <td colspan="6" style="text-align:center;color:var(--slate-500);padding:2rem;">
+                  Chưa có bản ghi nhật ký thao tác nào khớp với bộ lọc.
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+
+      <% if (pages > 1) { %>
+        <div class="tv2-pagination" style="margin-top:1.15rem;justify-content:flex-end;">
+          <% if (page > 1) { %>
+            <a href="<%= pageUrl(page - 1) %>" class="btn btn-outline btn-sm">← Trang trước</a>
+          <% } %>
+          <span style="font-size:0.88rem;font-weight:700;color:var(--slate-600);">
+            Trang <%= page %> / <%= pages %>
+          </span>
+          <% if (page < pages) { %>
+            <a href="<%= pageUrl(page + 1) %>" class="btn btn-outline btn-sm">Trang sau →</a>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

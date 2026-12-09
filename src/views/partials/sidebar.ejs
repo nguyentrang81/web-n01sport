@@ -21,6 +21,7 @@
   <a href="/quan-ly/nhan-vien" class="mgmt-tab <%= currentPath.startsWith('/quan-ly/nhan-vien') ? 'active' : '' %>">Nhân viên</a>
   <a href="/quan-ly/khuyen-mai" class="mgmt-tab <%= currentPath.startsWith('/quan-ly/khuyen-mai') ? 'active' : '' %>">Khuyến mãi</a>
   <% if (currentRoles && currentRoles.includes('OWNER')) { %>
+    <a href="/chu-he-thong/co-so" class="mgmt-tab <%= currentPath.startsWith('/chu-he-thong/co-so') ? 'active' : '' %>">Cơ sở thể thao</a>
     <a href="/chu-he-thong/dia-ban-co-so" class="mgmt-tab <%= currentPath.startsWith('/chu-he-thong/dia-ban-co-so') ? 'active' : '' %>">Địa bàn cơ sở</a>
     <a href="/chu-he-thong/bang-gia/them" class="mgmt-tab <%= currentPath.startsWith('/chu-he-thong/bang-gia') ? 'active' : '' %>">
       + Thiết lập giá sân

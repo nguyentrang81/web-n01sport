@@ -1,0 +1,373 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../../partials/flash') %>
+
+    <nav class="mgmt-subnav" aria-label="Điều hướng quản trị hệ thống">
+      <a href="/quan-tri/tai-khoan" class="mgmt-tab active">Danh sách tài khoản</a>
+      <a href="/quan-tri/tai-khoan/them" class="mgmt-tab">+ Tạo / Liên kết tài khoản nội bộ</a>
+      <a href="/quan-tri/nhat-ky" class="mgmt-tab">Nhật ký thao tác</a>
+    </nav>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Quản trị phân quyền</span>
+        <h1 class="section-title">Vai trò &amp; Căn cứ quyền hạn — <%= targetUser.full_name %></h1>
+        <p class="section-subtitle">
+          Đối chiếu quyết định bổ nhiệm Quản lý cơ sở, phân công Nhân viên hoặc hồ sơ Huấn luyện viên đã duyệt trước khi cấp quyền.
+        </p>
+      </div>
+      <a href="/quan-tri/tai-khoan" class="btn btn-outline">← Quay lại danh sách tài khoản</a>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:1.5rem;align-items:start;">
+      <!-- Left Column: Account Info & Available Legal Basis -->
+      <div style="display:grid;gap:1.25rem;">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Thông tin tài khoản</h2>
+            <span class="badge <%= targetUser.status === 'ACTIVE' ? 'badge-green' : 'badge-red' %>">
+              <%= statusLabels[targetUser.status] || targetUser.status %>
+            </span>
+          </div>
+          <div style="display:grid;gap:0.45rem;font-size:0.9rem;color:var(--slate-700);">
+            <div><strong>Họ tên:</strong> <%= targetUser.full_name %></div>
+            <div><strong>Email:</strong> <%= targetUser.email || 'Chưa có' %></div>
+            <div><strong>Số điện thoại:</strong> <%= targetUser.phone || 'Chưa có' %></div>
+            <div>
+              <strong>Hồ sơ nhân viên:</strong>
+              <% if (targetUser.employee_code) { %>
+                <span class="badge badge-green"><%= targetUser.employee_code %> (<%= targetUser.employee_status === 'ACTIVE' ? 'Đang làm việc' : 'Ngừng công tác' %>)</span>
+              <% } else { %>
+                <span style="color:var(--slate-500);">Chưa liên kết hồ sơ nhân viên</span>
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Căn cứ đủ điều kiện cấp quyền</h2>
+          </div>
+
+          <div style="display:grid;gap:0.85rem;font-size:0.87rem;">
+            <!-- Manager appointments -->
+            <div style="padding:0.8rem 0.95rem;border-radius:10px;background:var(--green-50);border:1px solid var(--green-200);">
+              <strong style="color:var(--green-900);display:block;margin-bottom:0.35rem;">
+                Quyết định bổ nhiệm Quản lý cơ sở (<%= eligibleManagerAssignments.length %>)
+              </strong>
+              <% if (eligibleManagerAssignments.length > 0) { %>
+                <% eligibleManagerAssignments.forEach(function(ma) { %>
+                  <div style="color:var(--slate-700);margin-bottom:0.25rem;">
+                    • <strong><%= ma.facility_name %></strong> — QĐ: <code><%= ma.decision_ref %></code>
+                    <span style="color:var(--slate-500);">(từ <%= formatDateTime(ma.starts_at) %>)</span>
+                  </div>
+                <% }); %>
+              <% } else { %>
+                <div style="color:var(--slate-500);">Chưa có quyết định bổ nhiệm quản lý còn hiệu lực.</div>
+              <% } %>
+            </div>
+
+            <!-- Staff assignments -->
+            <div style="padding:0.8rem 0.95rem;border-radius:10px;background:var(--slate-50);border:1px solid var(--slate-200);">
+              <strong style="color:var(--slate-900);display:block;margin-bottom:0.35rem;">
+                Phân công vị trí Nhân viên cơ sở (<%= eligibleStaffAssignments.length %>)
+              </strong>
+              <% if (eligibleStaffAssignments.length > 0) { %>
+                <% eligibleStaffAssignments.forEach(function(sa) { %>
+                  <div style="color:var(--slate-700);margin-bottom:0.25rem;">
+                    • <strong><%= sa.facility_name %></strong> — Vị trí: <span class="badge badge-lime"><%= sa.position_code %></span>
+                    <span style="color:var(--slate-500);">(từ <%= formatDateTime(sa.starts_at) %>)</span>
+                  </div>
+                <% }); %>
+              <% } else { %>
+                <div style="color:var(--slate-500);">Chưa có phân công nhân viên còn hiệu lực.</div>
+              <% } %>
+            </div>
+
+            <!-- Approved coach profiles -->
+            <div style="padding:0.8rem 0.95rem;border-radius:10px;background:var(--slate-50);border:1px solid var(--slate-200);">
+              <strong style="color:var(--slate-900);display:block;margin-bottom:0.35rem;">
+                Hồ sơ Huấn luyện viên đã duyệt (<%= eligibleCoachProfiles.length %>)
+              </strong>
+              <% if (eligibleCoachProfiles.length > 0) { %>
+                <% eligibleCoachProfiles.forEach(function(cp) { %>
+                  <div style="color:var(--slate-700);margin-bottom:0.25rem;">
+                    • <strong><%= cp.facility_name %></strong> — Minh chứng: <code><%= cp.evidence_ref %></code>
+                  </div>
+                <% }); %>
+              <% } else { %>
+                <div style="color:var(--slate-500);">Chưa có hồ sơ Huấn luyện viên được phê duyệt.</div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Grant Role Form -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Cấp vai trò mới cho tài khoản</h2>
+            <p style="font-size:0.86rem;color:var(--slate-500);">
+              Hạng thành viên VIP là hạng tích điểm, không phải vai trò phân quyền hệ thống.
+            </p>
+          </div>
+        </div>
+
+        <% if (errors && errors.general) { %>
+          <div class="alert alert-error"><span><%= errors.general %></span></div>
+        <% } %>
+
+        <form action="/quan-tri/tai-khoan/<%= targetUser.id %>/vai-tro" method="POST" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input type="hidden" name="action" value="grant" />
+
+          <div class="form-group">
+            <label class="form-label" for="role_code_select">Chọn vai trò cần cấp <span class="required">*</span></label>
+            <select
+              id="role_code_select"
+              name="role_code"
+              class="form-control <%= errors && errors.role_code ? 'is-invalid' : '' %>"
+              data-role-select
+              required
+            >
+              <option value="">-- Chọn một vai trò --</option>
+              <% roles.forEach(function(r) { %>
+                <option value="<%= r.code %>" <%= formData.role_code === r.code ? 'selected' : '' %>>
+                  <%= roleLabels[r.code] || r.name %> (<%= r.code %>)
+                </option>
+              <% }); %>
+            </select>
+            <% if (errors && errors.role_code) { %>
+              <div class="field-error"><%= errors.role_code %></div>
+            <% } %>
+          </div>
+
+          <!-- Basis Panel: FACILITY_MANAGER -->
+          <div class="form-group" data-role-basis="FACILITY_MANAGER" style="<%= formData.role_code === 'FACILITY_MANAGER' ? '' : 'display:none;' %>">
+            <label class="form-label" for="manager_assignment_id">Quyết định bổ nhiệm Quản lý cơ sở <span class="required">*</span></label>
+            <select
+              id="manager_assignment_id"
+              name="manager_assignment_id"
+              class="form-control <%= errors && errors.manager_assignment_id ? 'is-invalid' : '' %>"
+            >
+              <option value="">-- Chọn quyết định bổ nhiệm đang hiệu lực --</option>
+              <% eligibleManagerAssignments.forEach(function(ma) { %>
+                <option value="<%= ma.id %>" <%= String(formData.manager_assignment_id) === String(ma.id) ? 'selected' : '' %>>
+                  [<%= ma.facility_code %>] <%= ma.facility_name %> — QĐ: <%= ma.decision_ref %>
+                </option>
+              <% }); %>
+            </select>
+            <% if (eligibleManagerAssignments.length === 0) { %>
+              <div class="form-hint" style="color:var(--amber-600);">
+                Tài khoản này chưa có quyết định bổ nhiệm Quản lý cơ sở. Chủ hệ thống cần bổ nhiệm trước tại mục Quản lý cơ sở.
+              </div>
+            <% } %>
+            <% if (errors && errors.manager_assignment_id) { %>
+              <div class="field-error"><%= errors.manager_assignment_id %></div>
+            <% } %>
+          </div>
+
+          <!-- Basis Panel: STAFF -->
+          <div class="form-group" data-role-basis="STAFF" style="<%= formData.role_code === 'STAFF' ? '' : 'display:none;' %>">
+            <label class="form-label" for="staff_assignment_id">Phân công vị trí công việc tại cơ sở <span class="required">*</span></label>
+            <select
+              id="staff_assignment_id"
+              name="staff_assignment_id"
+              class="form-control <%= errors && errors.staff_assignment_id ? 'is-invalid' : '' %>"
+            >
+              <option value="">-- Chọn phân công nhân sự đang hiệu lực --</option>
+              <% eligibleStaffAssignments.forEach(function(sa) { %>
+                <option value="<%= sa.id %>" <%= String(formData.staff_assignment_id) === String(sa.id) ? 'selected' : '' %>>
+                  [<%= sa.facility_code %>] <%= sa.facility_name %> — Vị trí: <%= sa.position_code %>
+                </option>
+              <% }); %>
+            </select>
+            <% if (eligibleStaffAssignments.length === 0) { %>
+              <div class="form-hint" style="color:var(--amber-600);">
+                Tài khoản này chưa có phân công nhân viên còn hiệu lực. Quản lý cơ sở cần tạo phân công tại mục Nhân viên trước.
+              </div>
+            <% } %>
+            <% if (errors && errors.staff_assignment_id) { %>
+              <div class="field-error"><%= errors.staff_assignment_id %></div>
+            <% } %>
+          </div>
+
+          <!-- Basis Panel: COACH -->
+          <div class="form-group" data-role-basis="COACH" style="<%= formData.role_code === 'COACH' ? '' : 'display:none;' %>">
+            <label class="form-label" for="coach_profile_id">Hồ sơ Huấn luyện viên đã phê duyệt <span class="required">*</span></label>
+            <select
+              id="coach_profile_id"
+              name="coach_profile_id"
+              class="form-control <%= errors && errors.coach_profile_id ? 'is-invalid' : '' %>"
+            >
+              <option value="">-- Chọn hồ sơ HLV đã duyệt --</option>
+              <% eligibleCoachProfiles.forEach(function(cp) { %>
+                <option value="<%= cp.id %>" <%= String(formData.coach_profile_id) === String(cp.id) ? 'selected' : '' %>>
+                  [<%= cp.facility_code %>] <%= cp.facility_name %> — <%= cp.evidence_ref %>
+                </option>
+              <% }); %>
+            </select>
+            <% if (eligibleCoachProfiles.length === 0) { %>
+              <div class="form-hint" style="color:var(--amber-600);">
+                Tài khoản này chưa có hồ sơ Huấn luyện viên ở trạng thái đã phê duyệt.
+              </div>
+            <% } %>
+            <% if (errors && errors.coach_profile_id) { %>
+              <div class="field-error"><%= errors.coach_profile_id %></div>
+            <% } %>
+          </div>
+
+          <!-- Global Role Hint -->
+          <div
+            data-role-basis="GLOBAL"
+            style="<%= ['OWNER', 'SYSTEM_ADMIN', 'CUSTOMER'].includes(formData.role_code) ? '' : 'display:none;' %>;padding:0.75rem 0.95rem;border-radius:10px;background:var(--green-50);border:1px solid var(--green-200);font-size:0.85rem;color:var(--green-900);margin-bottom:1.1rem;"
+          >
+            Vai trò phạm vi toàn hệ thống (không gắn theo một cơ sở cụ thể).
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="grant_reason">Lý do / Ghi chú cấp quyền</label>
+            <input
+              type="text"
+              id="grant_reason"
+              name="reason"
+              class="form-control"
+              placeholder="Ví dụ: Cấp quyền Quản lý cơ sở theo quyết định bổ nhiệm QD-BN-2026-02"
+              value="<%= formData.reason %>"
+            />
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary">Xác nhận cấp vai trò</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Role Grants History & Revoke Table -->
+    <div class="card" style="margin-top:1.5rem;">
+      <div class="card-header">
+        <h2 class="card-title">Lịch sử cấp &amp; thu hồi vai trò (<%= grants.length %>)</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Vai trò</th>
+              <th>Phạm vi cơ sở</th>
+              <th>Căn cứ pháp lý / Nghiệp vụ</th>
+              <th>Người cấp &amp; Thời điểm</th>
+              <th>Trạng thái hiệu lực</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (grants && grants.length > 0) { %>
+              <% grants.forEach(function(g) { %>
+                <%
+                  const isSelfAdminGrant =
+                    g.role_code === 'SYSTEM_ADMIN' &&
+                    currentUser &&
+                    Number(currentUser.id) === Number(targetUser.id);
+                  const isLastAdminGrant =
+                    g.role_code === 'SYSTEM_ADMIN' &&
+                    Number(g.is_effective) === 1 &&
+                    activeAdminCount <= 1;
+                %>
+                <tr>
+                  <td>
+                    <strong><%= roleLabels[g.role_code] || g.role_name %></strong>
+                    <div style="font-size:0.78rem;color:var(--slate-500);"><code><%= g.role_code %></code></div>
+                  </td>
+                  <td>
+                    <%= g.facility_name ? g.facility_name : 'Toàn hệ thống' %>
+                  </td>
+                  <td style="font-size:0.85rem;">
+                    <% if (g.manager_decision_ref) { %>
+                      <div>QĐ bổ nhiệm: <strong><%= g.manager_decision_ref %></strong></div>
+                      <% if (g.manager_ends_at) { %>
+                        <div style="font-size:0.78rem;color:var(--slate-500);">Hết nhiệm kỳ: <%= formatDateTime(g.manager_ends_at) %></div>
+                      <% } %>
+                    <% } else if (g.staff_position_code) { %>
+                      <div>Phân công vị trí: <strong><%= g.staff_position_code %></strong></div>
+                      <% if (g.staff_ends_at) { %>
+                        <div style="font-size:0.78rem;color:var(--slate-500);">Hết hạn: <%= formatDateTime(g.staff_ends_at) %></div>
+                      <% } %>
+                    <% } else if (g.coach_profile_id) { %>
+                      <div>Hồ sơ HLV #<%= g.coach_profile_id %> (<%= g.coach_status %>)</div>
+                    <% } else { %>
+                      <span style="color:var(--slate-500);">Phạm vi toàn hệ thống</span>
+                    <% } %>
+                    <% if (g.reason) { %>
+                      <div style="font-size:0.78rem;color:var(--slate-500);margin-top:0.2rem;"><%= g.reason %></div>
+                    <% } %>
+                  </td>
+                  <td style="font-size:0.84rem;">
+                    <div><strong><%= g.granted_by_name || 'Hệ thống' %></strong></div>
+                    <div style="color:var(--slate-500);"><%= formatDateTime(g.granted_at) %></div>
+                  </td>
+                  <td>
+                    <% if (g.revoked_at) { %>
+                      <span class="badge badge-slate">Đã thu hồi</span>
+                      <div style="font-size:0.76rem;color:var(--slate-500);margin-top:0.2rem;">
+                        <%= g.revoked_by_name || 'Quản trị viên' %> · <%= formatDateTime(g.revoked_at) %>
+                      </div>
+                    <% } else if (Number(g.is_effective) === 1) { %>
+                      <span class="badge badge-green">● Đang có hiệu lực</span>
+                    <% } else { %>
+                      <span class="badge badge-amber">Hết hiệu lực theo căn cứ</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (!g.revoked_at) { %>
+                      <% if (isSelfAdminGrant || isLastAdminGrant) { %>
+                        <button
+                          type="button"
+                          class="btn btn-outline btn-sm"
+                          disabled
+                          style="opacity:0.55;cursor:not-allowed;"
+                          title="Không thể thu hồi quyền Quản trị viên của chính mình hoặc quản trị viên cuối cùng"
+                        >
+                          Được bảo vệ
+                        </button>
+                      <% } else { %>
+                        <form action="/quan-tri/tai-khoan/<%= targetUser.id %>/vai-tro" method="POST" style="display:inline;">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                          <input type="hidden" name="action" value="revoke" />
+                          <input type="hidden" name="grant_id" value="<%= g.id %>" />
+                          <input type="hidden" name="reason" value="Quản trị viên thu hồi vai trò" />
+                          <button
+                            type="submit"
+                            class="btn btn-danger-outline btn-sm"
+                            onclick="return confirm('Xác nhận thu hồi vai trò này khỏi tài khoản?')"
+                          >
+                            Thu hồi quyền
+                          </button>
+                        </form>
+                      <% } %>
+                    <% } else { %>
+                      <span style="color:var(--slate-500);font-size:0.82rem;">—</span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }); %>
+            <% } else { %>
+              <tr>
+                <td colspan="6" style="text-align:center;color:var(--slate-500);padding:1.75rem;">
+                  Tài khoản này chưa có lịch sử phân quyền.
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>

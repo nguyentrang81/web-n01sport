@@ -1,0 +1,176 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+
+<main class="main-content">
+  <div class="container">
+    <%- include('../../partials/flash') %>
+    <%- include('../../partials/sidebar') %>
+
+    <%
+      const activeCount = facilities.filter(f => f.status === 'ACTIVE').length;
+      const totalCourts = facilities.reduce((sum, f) => sum + Number(f.total_courts || 0), 0);
+      const managedCount = facilities.filter(f => Boolean(f.current_assignment_id)).length;
+    %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Chủ hệ thống · Hệ thống cơ sở</span>
+        <h1 class="section-title">Quản lý cơ sở thể thao</h1>
+        <p class="section-subtitle">
+          Theo dõi toàn bộ cụm sân trực thuộc tại TP. Đà Nẵng, cập nhật thông tin địa điểm và bổ nhiệm quản lý chính theo từng cơ sở.
+        </p>
+      </div>
+      <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+        <a href="/chu-he-thong/dia-ban-co-so" class="btn btn-outline">Gán nhanh địa bàn</a>
+        <a href="/chu-he-thong/co-so/them" class="btn btn-primary">+ Thêm cơ sở mới</a>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Tổng số cơ sở</span>
+        <span class="stat-value"><%= facilities.length %></span>
+        <span style="font-size:0.82rem;color:var(--slate-500);"><%= activeCount %> cơ sở đang hoạt động</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Tổng số sân trực thuộc</span>
+        <span class="stat-value"><%= totalCourts %></span>
+        <span style="font-size:0.82rem;color:var(--slate-500);">Phân bổ trên toàn hệ thống</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Đã có quản lý chính</span>
+        <span class="stat-value"><%= managedCount %> / <%= facilities.length %></span>
+        <span style="font-size:0.82rem;color:var(--slate-500);">Theo quyết định bổ nhiệm còn hiệu lực</span>
+      </div>
+    </div>
+
+    <form action="/chu-he-thong/co-so" method="GET" class="filter-bar">
+      <div class="filter-item" style="flex:1.5;">
+        <label class="form-label" for="fac_q">Tìm theo tên, mã hoặc địa chỉ cơ sở</label>
+        <input
+          type="text"
+          id="fac_q"
+          name="q"
+          class="form-control"
+          placeholder="Nhập tên cơ sở, mã cơ sở, tên đường hoặc quận..."
+          value="<%= filters.q %>"
+        />
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="fac_area">Khu vực / Phường</label>
+        <select id="fac_area" name="areaCode" class="form-control">
+          <option value="">Tất cả phường tại Đà Nẵng</option>
+          <% areaOptions.forEach(function(area) { %>
+            <option value="<%= area.code %>" <%= filters.areaCode === area.code ? 'selected' : '' %>>
+              <%= area.name %>
+            </option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="filter-item">
+        <label class="form-label" for="fac_status">Trạng thái</label>
+        <select id="fac_status" name="status" class="form-control">
+          <option value="">Tất cả trạng thái</option>
+          <option value="ACTIVE" <%= filters.status === 'ACTIVE' ? 'selected' : '' %>>Đang hoạt động</option>
+          <option value="SUSPENDED" <%= filters.status === 'SUSPENDED' ? 'selected' : '' %>>Tạm ngừng</option>
+          <option value="INACTIVE" <%= filters.status === 'INACTIVE' ? 'selected' : '' %>>Ngừng khai thác</option>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:0.5rem;">
+        <button type="submit" class="btn btn-primary">Lọc cơ sở</button>
+        <a href="/chu-he-thong/co-so" class="btn btn-outline">Đặt lại</a>
+      </div>
+    </form>
+
+    <div class="cards-grid" style="grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));">
+      <% if (facilities && facilities.length > 0) { %>
+        <% facilities.forEach(function(fac) { %>
+          <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:1rem;">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.65rem;">
+                <span class="badge badge-lime">Mã: <%= fac.code %></span>
+                <% if (fac.status === 'ACTIVE') { %>
+                  <span class="badge badge-green">● Đang hoạt động</span>
+                <% } else if (fac.status === 'SUSPENDED') { %>
+                  <span class="badge badge-amber">Tạm ngừng</span>
+                <% } else { %>
+                  <span class="badge badge-slate">Ngừng khai thác</span>
+                <% } %>
+              </div>
+
+              <h2 style="font-size:1.2rem;font-weight:800;color:var(--slate-900);margin-bottom:0.4rem;">
+                <%= fac.name %>
+              </h2>
+
+              <div style="display:grid;gap:0.35rem;font-size:0.88rem;color:var(--slate-600);">
+                <div>📍 <strong>Địa chỉ:</strong> <%= fac.address %></div>
+                <div>
+                  🗺 <strong>Khu vực:</strong>
+                  <%= fac.ward_name %><% if (fac.district_label) { %> · <%= fac.district_label %><% } %>
+                  <% if (fac.area_name) { %>
+                    <span class="badge badge-green" style="margin-left:0.25rem;"><%= fac.area_name %></span>
+                  <% } else { %>
+                    <span class="badge badge-amber" style="margin-left:0.25rem;">Chưa gán địa bàn</span>
+                  <% } %>
+                </div>
+                <div>📞 <strong>Liên hệ:</strong> <%= fac.contact_phone || 'Chưa cập nhật' %></div>
+                <% if (fac.latitude !== null && fac.longitude !== null) { %>
+                  <div>🧭 <strong>Tọa độ:</strong> <%= fac.latitude %>, <%= fac.longitude %></div>
+                <% } %>
+                <div>🏟 <strong>Quy mô:</strong> <%= fac.active_courts %>/<%= fac.total_courts %> sân đang mở</div>
+              </div>
+
+              <div style="margin-top:0.9rem;padding:0.8rem 0.95rem;border-radius:12px;background:var(--green-50);border:1px solid var(--green-200);font-size:0.86rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.25rem;">
+                  <strong style="color:var(--green-900);">Quản lý chính đương nhiệm</strong>
+                  <% if (fac.current_assignment_id) { %>
+                    <% if (fac.manager_role_granted) { %>
+                      <span class="badge badge-green">Đã cấp quyền</span>
+                    <% } else { %>
+                      <span class="badge badge-amber">Chờ Quản trị cấp quyền</span>
+                    <% } %>
+                  <% } %>
+                </div>
+                <% if (fac.current_assignment_id) { %>
+                  <div style="color:var(--slate-700);">
+                    <strong><%= fac.current_manager_name %></strong> (<%= fac.current_manager_code %>)
+                  </div>
+                  <div style="color:var(--slate-500);font-size:0.8rem;">
+                    Quyết định: <strong><%= fac.current_decision_ref %></strong> · Từ <%= formatDateTime(fac.current_manager_since) %>
+                  </div>
+                <% } else { %>
+                  <div style="color:var(--slate-500);">Chưa bổ nhiệm quản lý chính cho cơ sở này.</div>
+                <% } %>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;padding-top:0.85rem;border-top:1px solid var(--slate-100);">
+              <a href="/chu-he-thong/co-so/<%= fac.id %>/sua" class="btn btn-outline btn-sm" style="flex:1;">
+                Chỉnh sửa
+              </a>
+              <a href="/chu-he-thong/co-so/<%= fac.id %>/bo-nhiem" class="btn btn-primary btn-sm" style="flex:1.2;">
+                Bổ nhiệm quản lý
+              </a>
+              <a href="/quan-ly/san?facilityId=<%= fac.id %>" class="btn btn-outline btn-sm">
+                Xem sân
+              </a>
+            </div>
+          </article>
+        <% }); %>
+      <% } else { %>
+        <div class="card" style="grid-column:1 / -1;text-align:center;padding:2.5rem;">
+          <h3 style="margin-bottom:0.4rem;">Chưa có cơ sở phù hợp với điều kiện lọc</h3>
+          <p style="color:var(--slate-500);margin-bottom:1.25rem;">
+            Hãy thử thay đổi bộ lọc hoặc thêm mới cơ sở thể thao vào hệ thống.
+          </p>
+          <a href="/chu-he-thong/co-so/them" class="btn btn-primary">+ Thêm cơ sở mới</a>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('../../partials/footer') %>
