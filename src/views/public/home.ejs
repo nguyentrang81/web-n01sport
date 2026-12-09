@@ -84,7 +84,7 @@
             else if (court.sport_name && court.sport_name.toLowerCase().includes('tennis')) coverClass = 'sport-tennis';
           %>
           <article class="venue-card">
-            <a href="/san/<%= court.id %>" class="venue-cover <%= coverClass %>">
+            <a href="/san/<%= court.id %>/dat-san" class="venue-cover <%= coverClass %>">
               <div class="venue-cover-top">
                 <span class="venue-sport-pill"><%= court.sport_name %></span>
                 <span class="venue-status-pill">● Đang mở cửa</span>
@@ -100,7 +100,7 @@
             </a>
 
             <div class="venue-body">
-              <a href="/san/<%= court.id %>" class="venue-title">
+              <a href="/san/<%= court.id %>/dat-san" class="venue-title">
                 <%= court.name %>
               </a>
 
@@ -135,8 +135,8 @@
                   <% } %>
                 </span>
               </div>
-              <a href="/san/<%= court.id %>" class="btn btn-primary btn-sm">
-                Xem lịch &amp; Chi tiết
+              <a href="/san/<%= court.id %>/dat-san" class="btn btn-primary btn-sm">
+                Đặt sân ngay
               </a>
             </div>
           </article>

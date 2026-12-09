@@ -263,6 +263,17 @@ async function completeGoogleSignIn(req, res, { email, fullName }) {
   return res.redirect(303, safeRedirect);
 }
 
+function resolveGoogleCallbackUrl(req) {
+  if (process.env.GOOGLE_CALLBACK_URL && process.env.GOOGLE_CALLBACK_URL.trim()) {
+    return process.env.GOOGLE_CALLBACK_URL.trim();
+  }
+  const host = req.get('host');
+  if (host) {
+    return `${req.protocol}://${host}/auth/google/callback`;
+  }
+  return env.google.callbackUrl;
+}
+
 function startGoogleAuth(req, res) {
   const state = crypto.randomBytes(16).toString('hex');
   req.session.oauthState = state;
@@ -272,7 +283,7 @@ function startGoogleAuth(req, res) {
   if (env.google.clientId && env.google.clientSecret) {
     const params = new URLSearchParams({
       client_id: env.google.clientId,
-      redirect_uri: env.google.callbackUrl,
+      redirect_uri: resolveGoogleCallbackUrl(req),
       response_type: 'code',
       scope: 'openid email profile',
       access_type: 'online',
@@ -280,6 +291,15 @@ function startGoogleAuth(req, res) {
       state
     });
     return res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+  }
+
+  // In production without real OAuth keys, never fall back to fake account chooser
+  if (env.nodeEnv === 'production') {
+    req.setFlash(
+      'warning',
+      'Đăng nhập bằng Google thật chưa được cấu hình (cần thêm GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET trên server).'
+    );
+    return res.redirect('/dang-nhap');
   }
 
   // In local development without GOOGLE_CLIENT_ID configured, show a Google Account Chooser screen
@@ -314,7 +334,7 @@ async function handleGoogleCallback(req, res, next) {
         code: String(code || ''),
         client_id: env.google.clientId,
         client_secret: env.google.clientSecret,
-        redirect_uri: env.google.callbackUrl,
+        redirect_uri: resolveGoogleCallbackUrl(req),
         grant_type: 'authorization_code'
       }).toString()
     });
@@ -335,8 +355,8 @@ async function handleGoogleCallback(req, res, next) {
     }
 
     const profile = await userRes.json();
-    if (!profile.email) {
-      req.setFlash('error', 'Tài khoản Google này không cung cấp địa chỉ Email.');
+    if (!profile.email || profile.email_verified === false) {
+      req.setFlash('error', 'Tài khoản Google này chưa xác minh địa chỉ Email.');
       return res.redirect('/dang-nhap');
     }
 
@@ -351,6 +371,10 @@ async function handleGoogleCallback(req, res, next) {
 
 async function handleGoogleSimulate(req, res, next) {
   try {
+    if (env.nodeEnv === 'production') {
+      req.setFlash('error', 'Chế độ đăng nhập Google mô phỏng bị tắt trên môi trường thật.');
+      return res.redirect('/dang-nhap');
+    }
     const { state, email, full_name } = req.body;
     if (!state || !req.session.oauthState || state !== req.session.oauthState) {
       req.setFlash('error', 'Phiên xác thực Google không hợp lệ. Vui lòng thử lại.');

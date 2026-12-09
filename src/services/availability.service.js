@@ -102,4 +102,14 @@ async function quote(courtId, interval) {
   return { court: schedule.court, amount };
 }
 
-module.exports = { publicCourt, daily, quote, priceSegments };
+async function facilityDaily(facilityId, rawDay) {
+  const [courts] = await pool.execute(
+    `SELECT c.id FROM courts c JOIN facilities f ON f.id=c.facility_id
+     WHERE c.facility_id=? AND c.status='ACTIVE' AND f.status='ACTIVE' AND f.code<>'DEMO_DN'
+     ORDER BY c.id`,
+    [facilityId]
+  );
+  return Promise.all(courts.map(row => daily(row.id, rawDay)));
+}
+
+module.exports = { publicCourt, daily, facilityDaily, quote, priceSegments };

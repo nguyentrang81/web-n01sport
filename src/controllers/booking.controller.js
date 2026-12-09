@@ -10,8 +10,9 @@ const { id, dateKey, today, httpError } = require('../utils/booking-time');
 
 async function renderDraft(res, courtId, day, values = {}, quote = null) {
   const schedule = await availability.daily(courtId, day);
+  const facilitySchedules = await availability.facilityDaily(schedule.court.facility_id, schedule.day);
   return res.render('customer/bookings/create', {
-    pageTitle: 'Đặt sân ' + schedule.court.name, schedule, values, quote, today: today()
+    pageTitle: 'Đặt sân ' + schedule.court.name, schedule, facilitySchedules, values, quote, today: today()
   });
 }
 

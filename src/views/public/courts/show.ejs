@@ -31,9 +31,15 @@
       <% } %>
     </div>
 
+    <%
+      let detailBannerImg = '/images/court-badminton.jpg';
+      if (court.sport_name && court.sport_name.toLowerCase().includes('pickleball')) detailBannerImg = '/images/court-pickleball.jpg';
+      else if (court.sport_name && court.sport_name.toLowerCase().includes('bóng đá')) detailBannerImg = '/images/court-football.jpg';
+      else if (court.sport_name && court.sport_name.toLowerCase().includes('tennis')) detailBannerImg = '/images/court-tennis.jpg';
+    %>
     <!-- Top Venue Banner Card (Alobo Style Header) -->
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:1.65rem;">
-      <div style="background:linear-gradient(135deg, var(--green-900) 0%, var(--green-700) 58%, var(--green-500) 100%);color:#fff;padding:2.25rem;">
+      <div style="background:linear-gradient(125deg, rgba(6, 78, 59, 0.88) 0%, rgba(20, 83, 45, 0.72) 60%, rgba(22, 163, 74, 0.52) 100%), url('<%= detailBannerImg %>') center / cover no-repeat;color:#fff;padding:2.25rem;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:1.25rem;">
           <div>
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
@@ -54,23 +60,9 @@
             <% } %>
           </div>
 
-          <div style="background:rgba(255,255,255,0.14);backdrop-filter:blur(10px);padding:1.15rem 1.4rem;border-radius:16px;border:1px solid rgba(255,255,255,0.28);min-width:230px;">
-            <div style="font-size:0.8rem;color:var(--green-100);text-transform:uppercase;letter-spacing:0.04em;font-weight:700;">
-              Đơn giá thuê sân
-            </div>
-            <div style="font-size:1.55rem;font-weight:900;color:var(--lime-400);margin:0.2rem 0 0.65rem;">
-              <% if (court.min_rate) { %>
-                <%= Number(court.min_rate).toLocaleString('vi-VN') %>đ
-                <% if (court.max_rate && Number(court.max_rate) !== Number(court.min_rate)) { %>
-                  – <%= Number(court.max_rate).toLocaleString('vi-VN') %>đ
-                <% } %>
-                <span style="font-size:0.85rem;font-weight:600;color:#fff;">/giờ</span>
-              <% } else { %>
-                Liên hệ
-              <% } %>
-            </div>
-            <a href="/san/<%= court.id %>/dat-san?ngay=<%= selectedDate %>" class="btn btn-hero-light btn-sm btn-block">
-              Đặt sân
+          <div style="display:flex;align-items:center;">
+            <a href="/san/<%= court.id %>/dat-san?ngay=<%= selectedDate %>" class="btn btn-hero-light" style="min-width:170px;text-align:center;">
+              Đặt sân ngay →
             </a>
           </div>
         </div>

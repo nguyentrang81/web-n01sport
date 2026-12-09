@@ -104,7 +104,7 @@
             else if (court.sport_name && court.sport_name.toLowerCase().includes('tennis')) coverClass = 'sport-tennis';
           %>
           <article class="venue-card">
-            <a href="/san/<%= court.id %>?ngay=<%= filters.day %>" class="venue-cover <%= coverClass %>">
+            <a href="/san/<%= court.id %>/dat-san?ngay=<%= filters.day %>" class="venue-cover <%= coverClass %>">
               <div class="venue-cover-top">
                 <span class="venue-sport-pill"><%= court.sport_name %></span>
                 <span class="venue-status-pill">● Đang mở cửa</span>
@@ -120,7 +120,7 @@
             </a>
 
             <div class="venue-body">
-              <a href="/san/<%= court.id %>?ngay=<%= filters.day %>" class="venue-title">
+              <a href="/san/<%= court.id %>/dat-san?ngay=<%= filters.day %>" class="venue-title">
                 <%= court.name %>
               </a>
 
