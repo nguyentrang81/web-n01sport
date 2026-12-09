@@ -1,5 +1,4 @@
 # N01SPORT MySQL 8.0 Private DB on Fly.io (chi truy cap qua mang noi bo .internal:3306)
-# Doi ten app neu ten nay da ton tai tren Fly.io (vd: n01sport-db-truong)
 app = 'n01sport-db-truong'
 primary_region = 'sin'
 
