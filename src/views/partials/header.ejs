@@ -14,9 +14,6 @@
       </li>
       <% const isCustomerOrCoach = currentRoles.includes('CUSTOMER') || currentRoles.includes('COACH'); %>
       <% if (isCustomerOrCoach) { %>
-        <li>
-          <a href="/san" class="nav-link <%= currentPath.startsWith('/san') ? 'active' : '' %>">Tìm &amp; Đặt sân</a>
-        </li>
         <li><a class="nav-link <%= currentPath.startsWith('/tai-khoan/lich-dat') ? 'active' : '' %>" href="/tai-khoan/lich-dat">Lịch đặt của tôi</a></li>
       <% } %>
       <% if (currentUser) { %>
