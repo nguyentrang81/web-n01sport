@@ -4,6 +4,7 @@ const refundModel = require('../models/refund.model');
 const booking = require('../services/booking.service');
 const availability = require('../services/availability.service');
 const mock = require('../integrations/payments/sandbox.adapter');
+const vietqr = require('../integrations/payments/vietqr');
 const facility = require('../models/facility.model');
 const { id, dateKey, today, httpError } = require('../utils/booking-time');
 
@@ -46,7 +47,13 @@ async function show(req, res) {
     paymentModel.list(current.id), bookingModel.history(current.id), refundModel.listForBooking(current.id)
   ]);
   return res.render('customer/bookings/show', {
-    pageTitle: 'Lịch đặt ' + current.code, current, payments, history, refunds, mockEnabled: mock.enabled
+    pageTitle: 'Lịch đặt ' + current.code,
+    current,
+    payments,
+    history,
+    refunds,
+    mockEnabled: mock.enabled,
+    vietQrEnabled: vietqr.isConfigured()
   });
 }
 

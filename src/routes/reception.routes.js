@@ -46,6 +46,7 @@ router.get('/le-tan/san-pham',...access,sales.products);
 router.get('/le-tan/don-hang/them',...access,sales.createForm);
 router.post('/le-tan/don-hang',...access,sales.store);
 router.get('/le-tan/don-hang/:id',...access,sales.show);
+router.get('/le-tan/don-hang/:id/trang-thai',...access,sales.statusJson);
 router.post('/le-tan/don-hang/:id/thu-tien',...access,sales.settlePayment);
 router.post('/le-tan/don-hang/:id/huy',...access,sales.cancel);
 

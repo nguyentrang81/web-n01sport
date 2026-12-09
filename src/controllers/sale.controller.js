@@ -1,4 +1,5 @@
 const saleModel = require('../models/sale.model');
+const vietqr = require('../integrations/payments/vietqr');
 const { conflict } = require('../services/booking.service');
 const { id, httpError } = require('../utils/booking-time');
 
@@ -69,22 +70,44 @@ async function store(req, res) {
 
 async function show(req, res) {
   const detail = await saleModel.findScopedOrder(req.user.id, id(req.params.id));
+  const vietQr = detail.order.status === 'PENDING' && vietqr.isConfigured()
+    ? await vietqr.buildQrDetails({
+        amount: detail.order.total_amount,
+        message: vietqr.saleTransferCode(detail.order.id)
+      })
+    : null;
   return res.render('reception/sales/show', {
     pageTitle: `Đơn bán hàng #${detail.order.id} - N01SPORT`,
-    ...detail
+    ...detail,
+    vietQr
+  });
+}
+
+async function statusJson(req, res) {
+  const detail = await saleModel.findScopedOrder(req.user.id, id(req.params.id));
+  return res.json({
+    orderId: detail.order.id,
+    orderStatus: detail.order.status,
+    paid: detail.order.status === 'PAID'
   });
 }
 
 async function settlePayment(req, res) {
   const orderId = id(req.params.id);
-  const method = req.body.method === 'CASH' || !req.body.method ? 'CASH' : null;
-  if (!method) throw httpError(422, 'Hiện chỉ hỗ trợ ghi nhận thanh toán tiền mặt (CASH) tại quầy.');
+  const rawMethod = String(req.body.method || 'CASH').trim().toUpperCase();
+  const method = ['CASH', 'BANK_QR'].includes(rawMethod) ? rawMethod : null;
+  if (!method) throw httpError(422, 'Phương thức thanh toán không hợp lệ (chỉ nhận CASH hoặc BANK_QR).');
   try {
     await saleModel.settleCashPayment(req.user.id, orderId, method);
   } catch (error) {
     throw conflict(error);
   }
-  req.setFlash('success', 'Đã ghi nhận thu tiền mặt và trừ tồn kho thành công.');
+  req.setFlash(
+    'success',
+    method === 'BANK_QR'
+      ? 'Đã xác nhận thu chuyển khoản QR và trừ tồn kho thành công.'
+      : 'Đã ghi nhận thu tiền mặt và trừ tồn kho thành công.'
+  );
   return res.redirect(303, `/le-tan/don-hang/${orderId}`);
 }
 
@@ -99,4 +122,4 @@ async function cancel(req, res) {
   return res.redirect(303, `/le-tan/don-hang/${orderId}`);
 }
 
-module.exports = { products, createForm, store, show, settlePayment, cancel };
+module.exports = { products, createForm, store, show, statusJson, settlePayment, cancel };

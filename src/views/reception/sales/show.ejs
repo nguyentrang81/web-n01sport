@@ -56,13 +56,57 @@
         </table>
       </div>
 
+      <% const realQr = typeof vietQr !== 'undefined' ? vietQr : null; %>
       <% if (order.status === 'PENDING') { %>
-        <div class="tv2-inline" style="justify-content:space-between;padding-top:0.5rem;border-top:1px solid var(--slate-100);">
-          <form method="post" action="/le-tan/don-hang/<%= order.id %>/thu-tien" class="tv2-inline">
-            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-            <input type="hidden" name="method" value="CASH" />
-            <button class="btn btn-primary">Xác nhận thu tiền mặt (<%= money(order.total_amount) %>) &amp; Trừ kho</button>
-          </form>
+        <% if (realQr) { %>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem;align-items:center;padding:1rem;border:1px solid var(--green-200);border-radius:12px;background:var(--slate-50);">
+            <div style="text-align:center;background:#fff;padding:0.75rem;border-radius:10px;border:1px solid var(--slate-200);">
+              <img src="<%= realQr.qrDataUrl %>" width="220" height="220" alt="Mã VietQR thanh toán đơn F&B" style="margin:0 auto;display:block;">
+              <small style="color:var(--slate-600);">Quét bằng App Ngân hàng hoặc MoMo</small>
+            </div>
+            <div class="tv2-stack" style="gap:0.45rem;">
+              <span class="badge badge-green" style="width:fit-content;">VietQR Napas 247</span>
+              <div>Ngân hàng: <strong><%= realQr.bank.shortName %></strong> · STK: <code><%= realQr.bank.accountNo %></code></div>
+              <% if (realQr.bank.accountName) { %>
+                <div>Chủ tài khoản: <strong><%= realQr.bank.accountName %></strong></div>
+              <% } %>
+              <div>Số tiền: <strong style="color:var(--green-700);"><%= money(order.total_amount) %></strong></div>
+              <div>Nội dung CK: <code style="font-weight:700;color:var(--green-700);"><%= realQr.message %></code></div>
+              <small style="color:var(--slate-500);">Đơn tự động chuyển Đã thanh toán khi nhận webhook SePay, hoặc lễ tân bấm xác nhận nhận QR bên dưới.</small>
+            </div>
+          </div>
+          <script>
+            (function () {
+              const statusUrl = '/le-tan/don-hang/<%= order.id %>/trang-thai';
+              const timer = setInterval(async () => {
+                try {
+                  const res = await fetch(statusUrl, { headers: { Accept: 'application/json' } });
+                  if (!res.ok) return;
+                  const data = await res.json();
+                  if (data && data.paid) {
+                    clearInterval(timer);
+                    window.location.reload();
+                  }
+                } catch (_) {}
+              }, 3000);
+            })();
+          </script>
+        <% } %>
+
+        <div class="tv2-inline" style="justify-content:space-between;padding-top:0.5rem;border-top:1px solid var(--slate-100);flex-wrap:wrap;gap:0.75rem;">
+          <div class="tv2-inline" style="flex-wrap:wrap;gap:0.5rem;">
+            <form method="post" action="/le-tan/don-hang/<%= order.id %>/thu-tien" class="tv2-inline">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <input type="hidden" name="method" value="CASH" />
+              <button class="btn btn-primary">Xác nhận thu tiền mặt (<%= money(order.total_amount) %>) &amp; Trừ kho</button>
+            </form>
+
+            <form method="post" action="/le-tan/don-hang/<%= order.id %>/thu-tien" class="tv2-inline">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <input type="hidden" name="method" value="BANK_QR" />
+              <button class="btn btn-outline">Đã nhận chuyển khoản QR &amp; Trừ kho</button>
+            </form>
+          </div>
 
           <form method="post" action="/le-tan/don-hang/<%= order.id %>/huy" onsubmit="return confirm('Hủy đơn chưa thanh toán này?')">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>" />

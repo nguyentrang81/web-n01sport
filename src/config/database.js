@@ -11,7 +11,8 @@ const pool = mysql.createPool({
   connectionLimit: 10,
   queueLimit: 0,
   timezone: 'Z',
-  charset: 'utf8mb4'
+  charset: 'utf8mb4',
+  ...(env.db.ssl ? { ssl: { rejectUnauthorized: false } } : {})
 });
 
 module.exports = pool;

@@ -1,12 +1,83 @@
 <%- include('../../partials/head') %>
 <%- include('../../partials/header') %>
+<% const realQr = typeof vietQr !== 'undefined' ? vietQr : null; %>
 <main class="main-content">
   <div class="container tv2-stack">
     <%- include('../../partials/flash') %>
-    <div class="section-header"><h1 class="section-title">Thanh toán thử nghiệm</h1><a class="btn btn-outline" href="/tai-khoan/lich-dat/<%= current.id %>">Về lịch đặt</a></div>
+    <div class="section-header">
+      <div>
+        <% if (realQr) { %>
+          <span class="badge badge-green" style="margin-bottom:0.35rem;">VietQR Napas 247 · Ngân hàng &amp; MoMo</span>
+        <% } %>
+        <h1 class="section-title"><%= realQr ? 'Thanh toán chuyển khoản QR' : 'Thanh toán thử nghiệm' %></h1>
+      </div>
+      <a class="btn btn-outline" href="/tai-khoan/lich-dat/<%= current.id %>">Về lịch đặt</a>
+    </div>
+
     <section class="card tv2-stack">
       <h2><%= current.code %> · <%= money(current.amount_due) %></h2>
-      <% if (active) { %>
+      <% if (active && realQr) { %>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.5rem;align-items:start;">
+          <div style="text-align:center;padding:1rem;border:1px solid var(--slate-200);border-radius:12px;background:#fff;">
+            <img class="tv2-qr" src="<%= qrData %>" width="260" height="260" alt="Mã VietQR chuyển khoản ngân hàng" style="margin:0 auto;">
+            <p style="font-size:0.85rem;color:var(--slate-600);margin-top:0.5rem;">
+              Mở <strong>App Ngân hàng</strong> hoặc <strong>Ví MoMo / ZaloPay</strong> chọn <strong>Quét mã QR</strong>
+            </p>
+          </div>
+
+          <div class="tv2-stack" style="gap:0.75rem;">
+            <dl class="tv2-details" style="margin:0;">
+              <dt>Ngân hàng thụ hưởng</dt>
+              <dd><strong><%= realQr.bank.shortName %></strong> (BIN <%= realQr.bank.bin %>)</dd>
+              <dt>Số tài khoản</dt>
+              <dd>
+                <code style="font-size:1.05rem;font-weight:700;"><%= realQr.bank.accountNo %></code>
+                <button type="button" class="btn btn-outline btn-sm" style="margin-left:0.4rem;padding:0.15rem 0.5rem;" data-copy="<%= realQr.bank.accountNo %>" onclick="navigator.clipboard?.writeText(this.dataset.copy)">Sao chép</button>
+              </dd>
+              <% if (realQr.bank.accountName) { %>
+                <dt>Chủ tài khoản</dt>
+                <dd><strong><%= realQr.bank.accountName %></strong></dd>
+              <% } %>
+              <dt>Số tiền chính xác</dt>
+              <dd><strong style="color:var(--green-700);font-size:1.15rem;"><%= money(current.amount_due) %></strong></dd>
+              <dt>Nội dung chuyển khoản</dt>
+              <dd>
+                <code style="font-size:1.05rem;font-weight:700;color:var(--green-700);"><%= realQr.message %></code>
+                <button type="button" class="btn btn-outline btn-sm" style="margin-left:0.4rem;padding:0.15rem 0.5rem;" data-copy="<%= realQr.message %>" onclick="navigator.clipboard?.writeText(this.dataset.copy)">Sao chép</button>
+              </dd>
+              <dt>Hạn giữ sân (15 phút)</dt>
+              <dd><%= formatDateTime(current.expires_at) %></dd>
+            </dl>
+
+            <p style="font-size:0.86rem;color:var(--slate-600);background:var(--slate-50);padding:0.75rem;border-radius:8px;margin:0;">
+              Giữ nguyên nội dung <strong><%= realQr.message %></strong> để hệ thống tự động xác nhận ngay khi nhận được tiền (đang tự kiểm tra mỗi 3 giây). Mã tham chiếu đối soát: <code><%= active.provider_ref %></code>.
+            </p>
+
+            <div class="tv2-inline">
+              <a class="btn btn-primary" href="/tai-khoan/lich-dat/<%= current.id %>/thanh-toan">Kiểm tra trạng thái ngay</a>
+            </div>
+          </div>
+        </div>
+        <script>
+          (function () {
+            const statusUrl = '/tai-khoan/lich-dat/<%= current.id %>/thanh-toan/trang-thai';
+            const timer = setInterval(async () => {
+              try {
+                const res = await fetch(statusUrl, { headers: { Accept: 'application/json' } });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.paid) {
+                  clearInterval(timer);
+                  window.location.href = data.redirectUrl || '/tai-khoan/lich-dat/<%= current.id %>';
+                } else if (data && ['EXPIRED', 'CANCELLED'].includes(data.bookingStatus)) {
+                  clearInterval(timer);
+                  window.location.reload();
+                }
+              } catch (_) {}
+            }, 3000);
+          })();
+        </script>
+      <% } else if (active) { %>
         <img class="tv2-qr" src="<%= qrData %>" width="260" height="260" alt="Mã QR giao dịch mô phỏng">
         <p>Hạn giữ sân <%= formatDateTime(current.expires_at) %></p>
         <p>Mã tham chiếu <%= active.provider_ref %>. Chủ hệ thống xác nhận giao dịch trên màn mô phỏng.</p>

@@ -219,6 +219,23 @@ async function settleCashPayment(userId, orderId, method = 'CASH') {
   );
 }
 
+async function settleOrderByWebhook({ orderId, paymentKey, amount }) {
+  const [[order]] = await pool.execute(
+    `SELECT id, created_by, status, total_amount FROM sales_orders WHERE id = ? LIMIT 1`,
+    [orderId]
+  );
+  if (!order) return { outcome: 'NOT_FOUND' };
+  if (order.status === 'PAID') return { outcome: 'ALREADY_PAID' };
+  if (order.status !== 'PENDING' || Number(order.total_amount) !== Number(amount)) {
+    return { outcome: 'MISMATCH' };
+  }
+  await pool.execute(
+    `CALL settle_sale_payment(?, ?, ?, 'BANK_QR', ?)`,
+    [order.id, order.created_by, paymentKey, order.total_amount]
+  );
+  return { outcome: 'SUCCEEDED' };
+}
+
 async function cancelPendingOrder(userId, orderId) {
   const { order } = await findScopedOrder(userId, orderId);
   if (order.status !== 'PENDING') {
@@ -239,5 +256,6 @@ module.exports = {
   createOrder,
   findScopedOrder,
   settleCashPayment,
+  settleOrderByWebhook,
   cancelPendingOrder
 };

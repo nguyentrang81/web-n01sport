@@ -20,6 +20,7 @@ router.get('/tai-khoan/lich-dat', ...customerAccess, bookings.list);
 router.get('/tai-khoan/lich-dat/:id', ...customerAccess, bookings.show);
 router.post('/tai-khoan/lich-dat/:id/huy', ...customerAccess, bookings.cancel);
 router.get('/tai-khoan/lich-dat/:id/thanh-toan', ...customerAccess, payments.qr);
+router.get('/tai-khoan/lich-dat/:id/thanh-toan/trang-thai', ...customerAccess, payments.statusJson);
 router.post('/tai-khoan/lich-dat/:id/thanh-toan', ...customerAccess, payments.request);
 router.get('/tai-khoan/lich-dat/:id/bien-nhan', ...customerAccess, payments.receipt);
 

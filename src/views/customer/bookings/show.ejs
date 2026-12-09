@@ -20,10 +20,11 @@
         <p>Lịch đang bị chặn hoặc đã hết thời gian giữ. Không thể tạo QR cho lượt này.</p>
       <% } %>
       <div class="tv2-inline">
-        <% if (current.can_pay && mockEnabled) { %>
+        <% const canOpenQr = mockEnabled || (typeof vietQrEnabled !== 'undefined' && vietQrEnabled); %>
+        <% if (current.can_pay && canOpenQr) { %>
           <form method="post" action="/tai-khoan/lich-dat/<%= current.id %>/thanh-toan">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <button class="btn btn-primary">Mở QR thanh toán thử</button>
+            <button class="btn btn-primary"><%= (typeof vietQrEnabled !== 'undefined' && vietQrEnabled) ? 'Thanh toán chuyển khoản QR' : 'Mở QR thanh toán thử' %></button>
           </form>
         <% } %>
         <% if (payments.some(item => item.status === 'SUCCEEDED')) { %>
