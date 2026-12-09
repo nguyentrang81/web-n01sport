@@ -12,9 +12,6 @@
         <p class="section-subtitle"><%= order.facility_name %> · Lập bởi <%= order.created_by_name %></p>
       </div>
       <div class="tv2-inline">
-        <% if (order.status === 'PAID') { %>
-          <button type="button" class="btn btn-primary" onclick="window.print()">In phiếu bán hàng</button>
-        <% } %>
         <a href="/le-tan/san-pham" class="btn btn-outline">Danh sách sản phẩm &amp; đơn</a>
         <a href="/le-tan/don-hang/them?facilityId=<%= order.facility_id %>" class="btn btn-outline">+ Đơn mới</a>
       </div>

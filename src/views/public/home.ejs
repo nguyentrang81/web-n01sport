@@ -86,7 +86,7 @@
           <article class="venue-card">
             <a href="/san/<%= court.id %>/dat-san" class="venue-cover <%= coverClass %>">
               <div class="venue-cover-top">
-                <span class="venue-sport-pill"><%= court.sport_name %></span>
+                <span class="venue-sport-pill"><%= court.sport_name %><% if (court.sub_court_count > 1) { %> · <%= court.sub_court_count %> sân<% } %></span>
                 <span class="venue-status-pill">● Đang mở cửa</span>
               </div>
               <div class="venue-cover-bottom">
@@ -101,7 +101,7 @@
 
             <div class="venue-body">
               <a href="/san/<%= court.id %>/dat-san" class="venue-title">
-                <%= court.name %>
+                <%= court.cluster_name || court.name %>
               </a>
 
               <div class="venue-meta">
