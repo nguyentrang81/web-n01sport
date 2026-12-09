@@ -13,21 +13,22 @@ const customerAccess = [requireAuth, requireRole(ROLES.CUSTOMER, ROLES.COACH)];
 
 router.get('/', async (req, res, next) => {
   try {
-    const sportTypes = await courtModel.listSportTypes();
-    const courts = await courtModel.searchPublicCourts({});
-    const areas = await courtModel.listAreas();
-
-    const [facilities] = await pool.execute(
-      `SELECT f.id, f.code, f.name, f.address, a.name AS ward_name, f.contact_phone,
-              COUNT(c.id) AS court_count
-       FROM facilities f
-       JOIN facility_areas a ON a.code=f.area_code
-       LEFT JOIN courts c ON c.facility_id = f.id AND c.status = 'ACTIVE'
-       WHERE f.status = 'ACTIVE' AND f.code <> 'DEMO_DN'
-       GROUP BY f.id,a.code
-       ORDER BY f.id ASC
-       LIMIT 6`
-    );
+    const [sportTypes, courts, areas, [facilities]] = await Promise.all([
+      courtModel.listSportTypes(),
+      courtModel.searchPublicCourts({}),
+      courtModel.listAreas(),
+      pool.execute(
+        `SELECT f.id, f.code, f.name, f.address, a.name AS ward_name, f.contact_phone,
+                COUNT(c.id) AS court_count
+         FROM facilities f
+         JOIN facility_areas a ON a.code=f.area_code
+         LEFT JOIN courts c ON c.facility_id = f.id AND c.status = 'ACTIVE'
+         WHERE f.status = 'ACTIVE' AND f.code <> 'DEMO_DN'
+         GROUP BY f.id,a.code
+         ORDER BY f.id ASC
+         LIMIT 6`
+      )
+    ]);
 
     const visibleCourts = courts.filter((c) => c.facility_code !== 'DEMO_DN');
     const groupedMap = new Map();
