@@ -87,8 +87,13 @@
             <thead>
               <tr>
                 <th class="alobo-sticky-col alobo-corner-cell">Sân</th>
-                <% timeAxis.forEach((slot) => { %>
-                  <th class="alobo-time-th"><span><%= slot.startHm %></span></th>
+                <% timeAxis.forEach((slot, tIdx) => { %>
+                  <th class="alobo-time-th" style="<%= tIdx === timeAxis.length - 1 ? 'min-width:74px;' : '' %>">
+                    <span><%= slot.startHm %></span>
+                    <% if (tIdx === timeAxis.length - 1) { %>
+                      <span style="float:right;margin-left:0.35rem;"><%= slot.endHm %></span>
+                    <% } %>
+                  </th>
                 <% }); %>
               </tr>
             </thead>
