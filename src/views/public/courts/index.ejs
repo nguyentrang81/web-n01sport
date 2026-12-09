@@ -18,6 +18,18 @@
       </div>
     </div>
 
+    <!-- Quick Sport Filter Chips (ALOBO style) -->
+    <div class="alobo-chip-bar" aria-label="Lọc nhanh theo bộ môn">
+      <a href="/san?ngay=<%= filters.day %><%= filters.khuVuc ? '&khuVuc=' + encodeURIComponent(filters.khuVuc) : '' %><%= filters.q ? '&q=' + encodeURIComponent(filters.q) : '' %>" class="alobo-chip <%= !filters.mon ? 'is-active' : '' %>">
+        Tất cả bộ môn
+      </a>
+      <% sportTypes.forEach(function(sp) { %>
+        <a href="/san?mon=<%= sp.id %>&amp;ngay=<%= filters.day %><%= filters.khuVuc ? '&khuVuc=' + encodeURIComponent(filters.khuVuc) : '' %><%= filters.q ? '&q=' + encodeURIComponent(filters.q) : '' %>" class="alobo-chip <%= String(filters.mon) === String(sp.id) ? 'is-active' : '' %>">
+          <%= sp.name %>
+        </a>
+      <% }); %>
+    </div>
+
     <!-- Filter Bar -->
     <form action="/san" method="GET" class="filter-bar">
       <div class="filter-item" style="flex:1.5;">
@@ -149,9 +161,14 @@
                   <% } %>
                 </span>
               </div>
-              <a href="/san/<%= court.id %>?ngay=<%= filters.day %>" class="btn btn-primary btn-sm">
-                Xem lịch &amp; Chi tiết
-              </a>
+              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;justify-content:flex-end;">
+                <a href="/san/<%= court.id %>?ngay=<%= filters.day %>" class="btn btn-outline btn-sm">
+                  Xem lịch
+                </a>
+                <a href="/san/<%= court.id %>/dat-san?ngay=<%= filters.day %>" class="btn btn-primary btn-sm">
+                  Đặt ngay
+                </a>
+              </div>
             </div>
           </article>
         <% }); %>

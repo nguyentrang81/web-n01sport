@@ -143,7 +143,30 @@
           </span>
         </div>
 
-        <p style="font-size:0.82rem;color:var(--slate-500);margin-bottom:0.75rem;">Ngoài giờ mở cửa: sân không phục vụ theo lịch. Trong giờ mở cửa, sân chặn do sự cố hiển thị Bảo trì.</p>
+        <p style="font-size:0.82rem;color:var(--slate-500);margin-bottom:0.75rem;">Ngoài giờ mở cửa: sân không phục vụ theo lịch. Trong giờ mở cửa, sân chặn do sự cố hiển thị Bảo trì. Chạm vào ô còn trống để đặt ngay.</p>
+
+        <%
+          const showDayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+          const showQuickDays = [];
+          const showBase = new Date(selectedDate + 'T12:00:00Z');
+          for (let di = 0; di < 7; di += 1) {
+            const dd = new Date(showBase.getTime() + di * 86400000);
+            const diso = dd.toISOString().slice(0, 10);
+            showQuickDays.push({
+              iso: diso,
+              wd: showDayNames[dd.getUTCDay()],
+              num: `${String(dd.getUTCDate()).padStart(2, '0')}/${String(dd.getUTCMonth() + 1).padStart(2, '0')}`
+            });
+          }
+        %>
+        <div class="alobo-day-strip" style="margin-bottom:0.65rem;">
+          <% showQuickDays.forEach(function(dItem) { %>
+            <a href="/san/<%= court.id %>?ngay=<%= dItem.iso %>#lich-trong-ngay" class="alobo-day-pill <%= selectedDate === dItem.iso ? 'is-active' : '' %>">
+              <span class="day-wd"><%= dItem.wd %></span>
+              <span class="day-num"><%= dItem.num %></span>
+            </a>
+          <% }); %>
+        </div>
 
         <!-- Visual Slot Grid -->
         <div class="slots-matrix">
@@ -154,21 +177,31 @@
               else if (slot.state === 'BLOCKED') tileClass = 'slot-blocked';
               else if (slot.state === 'CLOSED' || slot.state === 'PAST' || slot.state === 'UNPRICED') tileClass = 'slot-closed';
             %>
-            <div class="time-slot-tile <%= tileClass %>">
-              <div style="font-weight:800;font-size:0.92rem;color:var(--slate-900);">
-                <%= slot.label %>
-              </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;">
-                <% if (slot.state === 'AVAILABLE') { %>
-                  <a href="/san/<%= court.id %>/dat-san?ngay=<%= selectedDate %>&amp;bat_dau=<%= slot.startHm %>&amp;ket_thuc=<%= slot.endHm %>">Chọn khung</a>
-                <% } else { %>
+            <% if (slot.state === 'AVAILABLE') { %>
+              <a class="time-slot-tile slot-available slot-pickable" href="/san/<%= court.id %>/dat-san?ngay=<%= selectedDate %>&amp;bat_dau=<%= slot.startHm %>&amp;ket_thuc=<%= slot.endHm %>">
+                <div style="font-weight:800;font-size:0.92rem;color:var(--slate-900);">
+                  <%= slot.label %>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;color:var(--green-700);font-weight:700;">
+                  <span>Chọn khung →</span>
+                </div>
+                <div style="font-size:0.82rem;font-weight:700;color:var(--green-800);margin-top:0.15rem;">
+                  <%= slot.amount !== null ? money(slot.amount) : '—' %>
+                </div>
+              </a>
+            <% } else { %>
+              <div class="time-slot-tile <%= tileClass %>">
+                <div style="font-weight:800;font-size:0.92rem;color:var(--slate-900);">
+                  <%= slot.label %>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;">
                   <span><%= slot.stateLabel %></span>
-                <% } %>
+                </div>
+                <div style="font-size:0.82rem;font-weight:700;color:var(--green-800);margin-top:0.15rem;">
+                  —
+                </div>
               </div>
-              <div style="font-size:0.82rem;font-weight:700;color:var(--green-800);margin-top:0.15rem;">
-                <%= slot.amount !== null && slot.state === 'AVAILABLE' ? money(slot.amount) : '—' %>
-              </div>
-            </div>
+            <% } %>
           <% }); %>
         </div>
       </div>

@@ -1563,3 +1563,228 @@ main.main-content {
 .incident-action summary { cursor: pointer; }
 .incident-action[open] { min-width: 260px; }
 .incident-action form { margin-top: .75rem; }
+
+/* ALOBO-inspired booking UX enhancements */
+.alobo-day-strip {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+  scrollbar-width: thin;
+}
+
+.alobo-day-pill {
+  flex: 0 0 auto;
+  min-width: 82px;
+  padding: 0.55rem 0.75rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--slate-200);
+  background: #ffffff;
+  color: var(--slate-700);
+  text-align: center;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  transition: all 0.16s ease;
+}
+
+.alobo-day-pill:hover {
+  border-color: var(--green-500);
+  background: var(--green-50);
+  color: var(--green-900);
+}
+
+.alobo-day-pill.is-active {
+  background: linear-gradient(135deg, var(--green-600), var(--green-700));
+  border-color: var(--green-700);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(22, 163, 74, 0.24);
+}
+
+.alobo-day-pill .day-wd {
+  font-size: 0.74rem;
+  font-weight: 700;
+  opacity: 0.85;
+  text-transform: uppercase;
+}
+
+.alobo-day-pill .day-num {
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.alobo-chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.alobo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--slate-200);
+  background: #ffffff;
+  color: var(--slate-700);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.alobo-chip:hover {
+  border-color: var(--green-500);
+  background: var(--green-50);
+  color: var(--green-900);
+}
+
+.alobo-chip.is-active {
+  background: var(--green-700);
+  border-color: var(--green-700);
+  color: #ffffff;
+}
+
+.alobo-chip-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.alobo-chip.is-active .alobo-chip-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.time-slot-tile.slot-pickable {
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  width: 100%;
+  text-decoration: none;
+}
+
+.time-slot-tile.slot-selected {
+  background: linear-gradient(135deg, var(--green-600), var(--green-700)) !important;
+  border-color: var(--green-800) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.28);
+  transform: translateY(-2px);
+}
+
+.time-slot-tile.slot-selected * {
+  color: #ffffff !important;
+}
+
+.alobo-sticky-bar {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 20;
+  background: rgba(15, 23, 42, 0.94);
+  color: #ffffff;
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  padding: 0.95rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
+}
+
+.alobo-sticky-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.alobo-sticky-label {
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: block;
+}
+
+.alobo-sticky-value {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.alobo-sticky-price {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--lime-400, #a3e635);
+}
+
+.alobo-countdown-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: var(--green-50);
+  border: 1.5px solid var(--green-200);
+}
+
+.alobo-countdown-box.is-urgent {
+  background: var(--red-50);
+  border-color: #fca5a5;
+}
+
+.alobo-countdown-timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: var(--green-800);
+}
+
+.alobo-countdown-box.is-urgent .alobo-countdown-timer {
+  color: var(--red-700);
+}
+
+.alobo-pulse-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green-600);
+  display: inline-block;
+  box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55);
+  animation: alobo-pulse 1.8s infinite;
+}
+
+@keyframes alobo-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
+  70% { box-shadow: 0 0 0 9px rgba(22, 163, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+}
+
+.alobo-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.alobo-status-badge.status-pending { background: #fef3c7; color: #92400e; }
+.alobo-status-badge.status-confirmed { background: var(--green-100); color: var(--green-800); }
+.alobo-status-badge.status-completed { background: #dbeafe; color: #1e40af; }
+.alobo-status-badge.status-cancelled { background: #f1f5f9; color: #475569; }

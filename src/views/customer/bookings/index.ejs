@@ -1,20 +1,111 @@
 <%- include('../../partials/head') %>
 <%- include('../../partials/header') %>
+<%
+  const counts = {
+    ALL: bookings.length,
+    PENDING: bookings.filter(b => b.status === 'PENDING_PAYMENT').length,
+    CONFIRMED: bookings.filter(b => b.status === 'CONFIRMED' || b.status === 'CHECKED_IN').length,
+    COMPLETED: bookings.filter(b => b.status === 'COMPLETED').length,
+    CLOSED: bookings.filter(b => b.status === 'CANCELLED' || b.status === 'EXPIRED' || b.status === 'NO_SHOW').length
+  };
+  function statusGroup(st) {
+    if (st === 'PENDING_PAYMENT') return 'PENDING';
+    if (st === 'CONFIRMED' || st === 'CHECKED_IN') return 'CONFIRMED';
+    if (st === 'COMPLETED') return 'COMPLETED';
+    return 'CLOSED';
+  }
+  function statusBadgeClass(st) {
+    if (st === 'PENDING_PAYMENT') return 'status-pending';
+    if (st === 'CONFIRMED' || st === 'CHECKED_IN') return 'status-confirmed';
+    if (st === 'COMPLETED') return 'status-completed';
+    return 'status-cancelled';
+  }
+%>
 <main class="main-content">
   <div class="container tv2-stack">
     <%- include('../../partials/flash') %>
-    <div class="section-header"><h1 class="section-title">Lịch đặt của tôi</h1><a class="btn btn-primary" href="/san">Tìm sân</a></div>
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Quản lý lịch cá nhân</span>
+        <h1 class="section-title">Lịch đặt của tôi</h1>
+      </div>
+      <a class="btn btn-primary" href="/san">Tìm &amp; Đặt sân mới</a>
+    </div>
+
+    <% if (bookings.length) { %>
+      <div class="alobo-chip-bar" id="alobo-booking-tabs" role="tablist">
+        <button type="button" class="alobo-chip is-active" data-filter="ALL">Tất cả <span class="alobo-chip-count"><%= counts.ALL %></span></button>
+        <button type="button" class="alobo-chip" data-filter="PENDING">Chờ thanh toán <span class="alobo-chip-count"><%= counts.PENDING %></span></button>
+        <button type="button" class="alobo-chip" data-filter="CONFIRMED">Đã xác nhận <span class="alobo-chip-count"><%= counts.CONFIRMED %></span></button>
+        <button type="button" class="alobo-chip" data-filter="COMPLETED">Hoàn thành <span class="alobo-chip-count"><%= counts.COMPLETED %></span></button>
+        <button type="button" class="alobo-chip" data-filter="CLOSED">Đã hủy / Hết hạn <span class="alobo-chip-count"><%= counts.CLOSED %></span></button>
+      </div>
+    <% } %>
+
     <div class="card table-wrap">
-      <% if (!bookings.length) { %><p>Bạn chưa có lịch đặt sân.</p><% } else { %>
-        <table class="data-table">
-          <thead><tr><th>Sân</th><th>Giờ bắt đầu</th><th>Số tiền</th><th>Trạng thái</th><th>Mã đặt</th></tr></thead>
+      <% if (!bookings.length) { %>
+        <p style="margin:0;">Bạn chưa có lịch đặt sân.</p>
+      <% } else { %>
+        <table class="data-table" id="alobo-bookings-table">
+          <thead>
+            <tr>
+              <th>Sân</th>
+              <th>Giờ bắt đầu</th>
+              <th>Số tiền</th>
+              <th>Trạng thái</th>
+              <th>Mã đặt</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
           <tbody>
             <% bookings.forEach(item => { %>
-              <tr><td><%= item.court_name %></td><td><%= formatDateTime(item.start_at) %></td><td><%= money(item.amount_due) %></td>
-                <td><%= bookingLabels[item.status] %></td><td><a href="/tai-khoan/lich-dat/<%= item.id %>"><%= item.code %></a></td></tr>
+              <tr data-status-group="<%= statusGroup(item.status) %>">
+                <td><strong><%= item.court_name %></strong></td>
+                <td><%= formatDateTime(item.start_at) %></td>
+                <td><strong><%= money(item.amount_due) %></strong></td>
+                <td>
+                  <span class="alobo-status-badge <%= statusBadgeClass(item.status) %>">
+                    <%= bookingLabels[item.status] %>
+                  </span>
+                </td>
+                <td><a href="/tai-khoan/lich-dat/<%= item.id %>"><code><%= item.code %></code></a></td>
+                <td>
+                  <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                    <% if (item.status === 'PENDING_PAYMENT') { %>
+                      <a class="btn btn-primary btn-sm" href="/tai-khoan/lich-dat/<%= item.id %>/thanh-toan">Thanh toán ngay</a>
+                    <% } %>
+                    <a class="btn btn-outline btn-sm" href="/tai-khoan/lich-dat/<%= item.id %>">Chi tiết</a>
+                  </div>
+                </td>
+              </tr>
             <% }); %>
           </tbody>
         </table>
+        <p id="alobo-bookings-empty" style="display:none;margin:1rem 0 0;color:var(--slate-500);text-align:center;">
+          Không có lịch đặt nào thuộc trạng thái này.
+        </p>
+        <script>
+          (function () {
+            const tabs = document.querySelectorAll('#alobo-booking-tabs [data-filter]');
+            const rows = document.querySelectorAll('#alobo-bookings-table tbody tr[data-status-group]');
+            const emptyMsg = document.getElementById('alobo-bookings-empty');
+            if (!tabs.length || !rows.length) return;
+
+            tabs.forEach(tab => {
+              tab.addEventListener('click', () => {
+                const filter = tab.dataset.filter;
+                tabs.forEach(t => t.classList.toggle('is-active', t === tab));
+                let visible = 0;
+                rows.forEach(row => {
+                  const show = filter === 'ALL' || row.dataset.statusGroup === filter;
+                  row.style.display = show ? '' : 'none';
+                  if (show) visible += 1;
+                });
+                if (emptyMsg) emptyMsg.style.display = visible === 0 ? 'block' : 'none';
+              });
+            });
+          })();
+        </script>
       <% } %>
     </div>
   </div>

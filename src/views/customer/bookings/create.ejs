@@ -1,56 +1,314 @@
 <%- include('../../partials/head') %>
 <%- include('../../partials/header') %>
+<%
+  const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const quickDays = [];
+  const baseDate = new Date(today + 'T12:00:00Z');
+  for (let i = 0; i < 7; i += 1) {
+    const d = new Date(baseDate.getTime() + i * 86400000);
+    const iso = d.toISOString().slice(0, 10);
+    quickDays.push({
+      iso,
+      wd: i === 0 ? 'Hôm nay' : i === 1 ? 'Ngày mai' : dayNames[d.getUTCDay()],
+      num: `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+    });
+  }
+  const available = schedule.slots.filter(slot => slot.state === 'AVAILABLE');
+%>
 <main class="main-content">
   <div class="container tv2-stack">
     <%- include('../../partials/flash') %>
+
     <div class="section-header">
-      <div><h1 class="section-title">Đặt <%= schedule.court.name %></h1><p><%= schedule.court.facility_name %> · <%= schedule.court.area_name %></p></div>
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Đặt sân trực tuyến</span>
+        <h1 class="section-title">Đặt <%= schedule.court.name %></h1>
+        <p class="section-subtitle"><%= schedule.court.facility_name %> · <%= schedule.court.area_name %></p>
+      </div>
       <a class="btn btn-outline" href="/san/<%= schedule.court.id %>?ngay=<%= schedule.day %>">Về chi tiết sân</a>
     </div>
-    <form class="card tv2-inline" action="/san/<%= schedule.court.id %>/dat-san" method="get">
-      <label>Ngày chơi <input type="date" class="form-control" name="ngay" min="<%= today %>" value="<%= schedule.day %>" required></label>
-      <button class="btn btn-outline">Xem lịch ngày này</button>
-    </form>
-    <% const available = schedule.slots.filter(slot => slot.state === 'AVAILABLE'); %>
+
+    <!-- Quick 7-day selector (ALOBO style) -->
+    <section class="card tv2-stack" style="gap:0.85rem;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;">
+        <div>
+          <strong style="font-size:0.95rem;color:var(--slate-900);">1. Chọn ngày chơi</strong>
+          <div style="font-size:0.84rem;color:var(--slate-500);">Bấm nhanh ngày bên dưới hoặc chọn ngày bất kỳ</div>
+        </div>
+        <form class="tv2-inline" action="/san/<%= schedule.court.id %>/dat-san" method="get" style="align-items:center;">
+          <input type="date" class="form-control" name="ngay" min="<%= today %>" value="<%= schedule.day %>" onchange="this.form.submit()" required>
+          <button class="btn btn-outline btn-sm">Xem lịch ngày này</button>
+        </form>
+      </div>
+
+      <div class="alobo-day-strip">
+        <% quickDays.forEach(item => { %>
+          <a href="/san/<%= schedule.court.id %>/dat-san?ngay=<%= item.iso %>" class="alobo-day-pill <%= schedule.day === item.iso ? 'is-active' : '' %>">
+            <span class="day-wd"><%= item.wd %></span>
+            <span class="day-num"><%= item.num %></span>
+          </a>
+        <% }); %>
+      </div>
+    </section>
+
     <% if (available.length) { %>
-      <form class="card tv2-stack" method="post" action="/dat-san">
+      <form id="alobo-booking-form" class="tv2-stack" method="post" action="/dat-san">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="court_id" value="<%= schedule.court.id %>">
         <input type="hidden" name="ngay" value="<%= schedule.day %>">
-        <div class="tv2-inline">
-          <label>Giờ bắt đầu
-            <select class="form-control" name="bat_dau" required>
-              <option value="">Chọn giờ</option>
-              <% available.forEach(slot => { %>
-                <option value="<%= slot.startHm %>" <%= values.start === slot.startHm ? 'selected' : '' %>><%= slot.startHm %></option>
-              <% }); %>
-            </select>
-          </label>
-          <label>Giờ kết thúc
-            <select class="form-control" name="ket_thuc" required>
-              <option value="">Chọn giờ</option>
-              <% available.forEach(slot => { %>
-                <option value="<%= slot.endHm %>" <%= values.end === slot.endHm ? 'selected' : '' %>><%= slot.endHm %></option>
-              <% }); %>
-            </select>
-          </label>
-          <label>Mã khuyến mãi
-            <input class="form-control" name="khuyen_mai" maxlength="40" value="<%= values.promotionCode || '' %>">
-          </label>
-        </div>
-        <p>Chọn các ô 30 phút liền nhau trong ngày <%= schedule.day %>.</p>
-        <% if (quote) { %>
-          <dl class="tv2-details">
-            <dt>Tiền sân</dt><dd><%= money(quote.amount) %></dd>
-            <dt>Giảm giá</dt><dd><%= money(quote.discount) %></dd>
-            <dt>Dự kiến phải trả</dt><dd><strong><%= money(quote.due) %></strong></dd>
-          </dl>
-        <% } %>
-        <div class="tv2-inline">
-          <button formaction="/dat-san/bao-gia" class="btn btn-outline">Tính giá</button>
-          <button class="btn btn-primary">Giữ sân</button>
+
+        <!-- Visual 30-min slot picker (ALOBO style) -->
+        <section class="card tv2-stack" style="gap:0.85rem;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;">
+            <div>
+              <strong style="font-size:0.98rem;color:var(--slate-900);">2. Chạm vào các ô giờ trống để chọn khung giờ liên tiếp</strong>
+              <div style="font-size:0.84rem;color:var(--slate-500);">Chạm ô đầu tiên rồi chạm ô kết thúc để chọn nhanh nhiều khung 30 phút liền nhau trong ngày <%= schedule.day %>.</div>
+            </div>
+            <button type="button" id="alobo-clear-slots" class="btn btn-outline btn-sm">Chọn lại</button>
+          </div>
+
+          <div class="slot-legend">
+            <span class="legend-item">
+              <span class="legend-dot" style="background:var(--green-100);border:1.5px solid var(--green-500);"></span>
+              <span>Còn trống</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot" style="background:var(--green-700);border:1.5px solid var(--green-800);"></span>
+              <span>Đang chọn</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot" style="background:#f1f5f9;border:1.5px solid #cbd5e1;"></span>
+              <span>Đã có người đặt</span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot" style="background:var(--red-50);border:1.5px solid #fca5a5;"></span>
+              <span>Bảo trì / Khóa</span>
+            </span>
+          </div>
+
+          <p id="alobo-slot-hint" style="display:none;margin:0;padding:0.55rem 0.8rem;border-radius:8px;background:#fef3c7;color:#92400e;font-size:0.85rem;font-weight:600;"></p>
+
+          <div class="slots-matrix" id="alobo-slot-grid">
+            <% schedule.slots.forEach((slot, idx) => { %>
+              <%
+                let tileClass = 'slot-available slot-pickable';
+                if (slot.state === 'BOOKED') tileClass = 'slot-booked';
+                else if (slot.state === 'BLOCKED') tileClass = 'slot-blocked';
+                else if (slot.state !== 'AVAILABLE') tileClass = 'slot-closed';
+              %>
+              <% if (slot.state === 'AVAILABLE') { %>
+                <button
+                  type="button"
+                  class="time-slot-tile <%= tileClass %>"
+                  data-slot-idx="<%= idx %>"
+                  data-start="<%= slot.startHm %>"
+                  data-end="<%= slot.endHm %>"
+                  data-amount="<%= slot.amount ?? 0 %>"
+                >
+                  <span style="font-weight:800;font-size:0.9rem;color:var(--slate-900);"><%= slot.label %></span>
+                  <span style="font-size:0.8rem;font-weight:700;color:var(--green-800);"><%= slot.amount !== null ? money(slot.amount) : '—' %></span>
+                </button>
+              <% } else { %>
+                <div class="time-slot-tile <%= tileClass %>" data-slot-idx="<%= idx %>" data-unavailable="1">
+                  <span style="font-weight:800;font-size:0.9rem;"><%= slot.label %></span>
+                  <span style="font-size:0.78rem;"><%= slot.stateLabel %></span>
+                </div>
+              <% } %>
+            <% }); %>
+          </div>
+        </section>
+
+        <!-- Manual dropdown sync + Promo code -->
+        <section class="card tv2-stack" style="gap:0.85rem;">
+          <strong style="font-size:0.95rem;color:var(--slate-900);">3. Xác nhận khung giờ &amp; Mã khuyến mãi</strong>
+          <div class="tv2-inline">
+            <label>Giờ bắt đầu
+              <select class="form-control" id="alobo-start-select" name="bat_dau" required>
+                <option value="">Chọn giờ</option>
+                <% available.forEach(slot => { %>
+                  <option value="<%= slot.startHm %>" <%= values.start === slot.startHm ? 'selected' : '' %>><%= slot.startHm %></option>
+                <% }); %>
+              </select>
+            </label>
+            <label>Giờ kết thúc
+              <select class="form-control" id="alobo-end-select" name="ket_thuc" required>
+                <option value="">Chọn giờ</option>
+                <% available.forEach(slot => { %>
+                  <option value="<%= slot.endHm %>" <%= values.end === slot.endHm ? 'selected' : '' %>><%= slot.endHm %></option>
+                <% }); %>
+              </select>
+            </label>
+            <label>Mã khuyến mãi
+              <input class="form-control" name="khuyen_mai" maxlength="40" placeholder="Nhập mã nếu có..." value="<%= values.promotionCode || '' %>">
+            </label>
+          </div>
+          <% if (quote) { %>
+            <dl class="tv2-details" style="background:var(--green-50);padding:0.85rem 1rem;border-radius:10px;border:1px solid var(--green-200);margin:0;">
+              <dt>Tiền sân</dt><dd><%= money(quote.amount) %></dd>
+              <dt>Giảm giá</dt><dd><%= money(quote.discount) %></dd>
+              <dt>Dự kiến phải trả</dt><dd><strong style="color:var(--green-800);font-size:1.08rem;"><%= money(quote.due) %></strong></dd>
+            </dl>
+          <% } %>
+        </section>
+
+        <!-- Sticky Bottom Summary Bar (ALOBO style) -->
+        <div class="alobo-sticky-bar">
+          <div class="alobo-sticky-meta">
+            <div>
+              <span class="alobo-sticky-label">Khung giờ đã chọn</span>
+              <span class="alobo-sticky-value" id="alobo-summary-range">Chưa chọn khung giờ</span>
+            </div>
+            <div>
+              <span class="alobo-sticky-label">Tạm tính tiền sân</span>
+              <span class="alobo-sticky-price" id="alobo-summary-price">0 ₫</span>
+            </div>
+          </div>
+          <div class="tv2-inline" style="align-items:center;">
+            <button formaction="/dat-san/bao-gia" class="btn btn-outline" style="background:#fff;color:var(--slate-900);">Tính giá</button>
+            <button class="btn btn-primary">Giữ sân</button>
+          </div>
         </div>
       </form>
+
+      <script>
+        (function () {
+          const grid = document.getElementById('alobo-slot-grid');
+          const startSelect = document.getElementById('alobo-start-select');
+          const endSelect = document.getElementById('alobo-end-select');
+          const summaryRange = document.getElementById('alobo-summary-range');
+          const summaryPrice = document.getElementById('alobo-summary-price');
+          const hint = document.getElementById('alobo-slot-hint');
+          const clearBtn = document.getElementById('alobo-clear-slots');
+          if (!grid || !startSelect || !endSelect) return;
+
+          const allNodes = Array.from(grid.querySelectorAll('[data-slot-idx]'));
+          const pickables = allNodes.filter(el => el.dataset.start);
+          let anchorIdx = null;
+          let rangeStartIdx = null;
+          let rangeEndIdx = null;
+
+          function fmtMoney(v) {
+            return Number(v || 0).toLocaleString('vi-VN') + ' ₫';
+          }
+
+          function showHint(msg) {
+            if (!hint) return;
+            hint.textContent = msg;
+            hint.style.display = msg ? 'block' : 'none';
+          }
+
+          function hasGap(fromIdx, toIdx) {
+            for (let i = fromIdx; i <= toIdx; i += 1) {
+              const node = allNodes.find(el => Number(el.dataset.slotIdx) === i);
+              if (!node || node.dataset.unavailable === '1') return true;
+            }
+            return false;
+          }
+
+          function renderSelection(syncDropdowns) {
+            let total = 0;
+            let count = 0;
+            let firstSlot = null;
+            let lastSlot = null;
+
+            pickables.forEach(btn => {
+              const idx = Number(btn.dataset.slotIdx);
+              const selected = rangeStartIdx !== null && rangeEndIdx !== null && idx >= rangeStartIdx && idx <= rangeEndIdx;
+              btn.classList.toggle('slot-selected', selected);
+              if (selected) {
+                count += 1;
+                total += Number(btn.dataset.amount || 0);
+                if (!firstSlot) firstSlot = btn;
+                lastSlot = btn;
+              }
+            });
+
+            if (firstSlot && lastSlot) {
+              const hours = count * 0.5;
+              const hoursLabel = Number.isInteger(hours) ? `${hours} giờ` : `${hours} giờ`;
+              summaryRange.textContent = `${firstSlot.dataset.start} – ${lastSlot.dataset.end} (${hoursLabel})`;
+              summaryPrice.textContent = fmtMoney(total);
+              if (syncDropdowns) {
+                startSelect.value = firstSlot.dataset.start;
+                endSelect.value = lastSlot.dataset.end;
+              }
+            } else {
+              summaryRange.textContent = 'Chưa chọn khung giờ';
+              summaryPrice.textContent = '0 ₫';
+              if (syncDropdowns) {
+                startSelect.value = '';
+                endSelect.value = '';
+              }
+            }
+          }
+
+          function syncFromDropdowns() {
+            showHint('');
+            const s = startSelect.value;
+            const e = endSelect.value;
+            if (!s || !e) {
+              anchorIdx = rangeStartIdx = rangeEndIdx = null;
+              renderSelection(false);
+              return;
+            }
+            const firstBtn = pickables.find(b => b.dataset.start === s);
+            const lastBtn = pickables.find(b => b.dataset.end === e);
+            if (!firstBtn || !lastBtn) {
+              anchorIdx = rangeStartIdx = rangeEndIdx = null;
+              renderSelection(false);
+              return;
+            }
+            const a = Number(firstBtn.dataset.slotIdx);
+            const b = Number(lastBtn.dataset.slotIdx);
+            if (a > b || hasGap(a, b)) {
+              anchorIdx = rangeStartIdx = rangeEndIdx = null;
+              renderSelection(false);
+              return;
+            }
+            anchorIdx = a;
+            rangeStartIdx = a;
+            rangeEndIdx = b;
+            renderSelection(false);
+          }
+
+          pickables.forEach(btn => {
+            btn.addEventListener('click', () => {
+              showHint('');
+              const idx = Number(btn.dataset.slotIdx);
+              if (anchorIdx === null) {
+                anchorIdx = rangeStartIdx = rangeEndIdx = idx;
+              } else if (rangeStartIdx === idx && rangeEndIdx === idx) {
+                anchorIdx = rangeStartIdx = rangeEndIdx = null;
+              } else if (rangeStartIdx !== rangeEndIdx) {
+                anchorIdx = rangeStartIdx = rangeEndIdx = idx;
+              } else {
+                const a = Math.min(anchorIdx, idx);
+                const b = Math.max(anchorIdx, idx);
+                if (hasGap(a, b)) {
+                  showHint('Không thể chọn vượt qua ô đã đặt hoặc bảo trì. Đã bắt đầu chọn lại từ khung giờ mới.');
+                  anchorIdx = rangeStartIdx = rangeEndIdx = idx;
+                } else {
+                  rangeStartIdx = a;
+                  rangeEndIdx = b;
+                }
+              }
+              renderSelection(true);
+            });
+          });
+
+          startSelect.addEventListener('change', syncFromDropdowns);
+          endSelect.addEventListener('change', syncFromDropdowns);
+          if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+              showHint('');
+              anchorIdx = rangeStartIdx = rangeEndIdx = null;
+              renderSelection(true);
+            });
+          }
+
+          syncFromDropdowns();
+        })();
+      </script>
     <% } else { %>
       <div class="card">Không còn khung giờ có thể đặt trong ngày này.</div>
     <% } %>

@@ -17,12 +17,29 @@
     <section class="card tv2-stack">
       <h2><%= current.code %> · <%= money(current.amount_due) %></h2>
       <% if (active && realQr) { %>
+        <div class="alobo-countdown-box" id="alobo-countdown-box" data-expires="<%= new Date(current.expires_at).toISOString() %>">
+          <div style="display:flex;align-items:center;gap:0.6rem;">
+            <span class="alobo-pulse-dot" aria-hidden="true"></span>
+            <div>
+              <strong style="color:var(--slate-900);display:block;font-size:0.94rem;">Đang chờ nhận tiền tự động...</strong>
+              <span style="font-size:0.82rem;color:var(--slate-600);">Hệ thống tự kiểm tra giao dịch mỗi 3 giây</span>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <span style="display:block;font-size:0.75rem;color:var(--slate-600);text-transform:uppercase;font-weight:700;">Thời gian giữ sân còn lại</span>
+            <span class="alobo-countdown-timer" id="alobo-countdown-timer">--:--</span>
+          </div>
+        </div>
+
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.5rem;align-items:start;">
           <div style="text-align:center;padding:1rem;border:1px solid var(--slate-200);border-radius:12px;background:#fff;">
             <img class="tv2-qr" src="<%= qrData %>" width="260" height="260" alt="Mã VietQR chuyển khoản ngân hàng" style="margin:0 auto;">
             <p style="font-size:0.85rem;color:var(--slate-600);margin-top:0.5rem;">
               Mở <strong>App Ngân hàng</strong> hoặc <strong>Ví MoMo / ZaloPay</strong> chọn <strong>Quét mã QR</strong>
             </p>
+            <a class="btn btn-outline btn-sm" href="<%= qrData %>" download="VietQR-<%= realQr.message %>.png" style="margin-top:0.4rem;">
+              ⬇ Tải ảnh mã QR về máy
+            </a>
           </div>
 
           <div class="tv2-stack" style="gap:0.75rem;">
@@ -32,7 +49,7 @@
               <dt>Số tài khoản</dt>
               <dd>
                 <code style="font-size:1.05rem;font-weight:700;"><%= realQr.bank.accountNo %></code>
-                <button type="button" class="btn btn-outline btn-sm" style="margin-left:0.4rem;padding:0.15rem 0.5rem;" data-copy="<%= realQr.bank.accountNo %>" onclick="navigator.clipboard?.writeText(this.dataset.copy)">Sao chép</button>
+                <button type="button" class="btn btn-outline btn-sm alobo-copy-btn" style="margin-left:0.4rem;padding:0.15rem 0.5rem;" data-copy="<%= realQr.bank.accountNo %>">Sao chép</button>
               </dd>
               <% if (realQr.bank.accountName) { %>
                 <dt>Chủ tài khoản</dt>
@@ -43,7 +60,7 @@
               <dt>Nội dung chuyển khoản</dt>
               <dd>
                 <code style="font-size:1.05rem;font-weight:700;color:var(--green-700);"><%= realQr.message %></code>
-                <button type="button" class="btn btn-outline btn-sm" style="margin-left:0.4rem;padding:0.15rem 0.5rem;" data-copy="<%= realQr.message %>" onclick="navigator.clipboard?.writeText(this.dataset.copy)">Sao chép</button>
+                <button type="button" class="btn btn-outline btn-sm alobo-copy-btn" style="margin-left:0.4rem;padding:0.15rem 0.5rem;" data-copy="<%= realQr.message %>">Sao chép</button>
               </dd>
               <dt>Hạn giữ sân (15 phút)</dt>
               <dd><%= formatDateTime(current.expires_at) %></dd>
@@ -60,6 +77,35 @@
         </div>
         <script>
           (function () {
+            document.querySelectorAll('.alobo-copy-btn').forEach(btn => {
+              btn.addEventListener('click', async () => {
+                try {
+                  await navigator.clipboard.writeText(btn.dataset.copy || '');
+                  const orig = btn.textContent;
+                  btn.textContent = '✓ Đã sao chép';
+                  setTimeout(() => { btn.textContent = orig; }, 2000);
+                } catch (_) {}
+              });
+            });
+
+            const box = document.getElementById('alobo-countdown-box');
+            const timerEl = document.getElementById('alobo-countdown-timer');
+            const expiresMs = box && box.dataset.expires ? Date.parse(box.dataset.expires) : NaN;
+            function tickCountdown() {
+              if (!timerEl || Number.isNaN(expiresMs)) return;
+              const diffSec = Math.max(0, Math.floor((expiresMs - Date.now()) / 1000));
+              const mm = String(Math.floor(diffSec / 60)).padStart(2, '0');
+              const ss = String(diffSec % 60).padStart(2, '0');
+              timerEl.textContent = `${mm}:${ss}`;
+              if (box) box.classList.toggle('is-urgent', diffSec <= 120);
+              if (diffSec === 0) {
+                clearInterval(countdownInterval);
+                window.location.reload();
+              }
+            }
+            const countdownInterval = setInterval(tickCountdown, 1000);
+            tickCountdown();
+
             const statusUrl = '/tai-khoan/lich-dat/<%= current.id %>/thanh-toan/trang-thai';
             const timer = setInterval(async () => {
               try {
@@ -68,9 +114,11 @@
                 const data = await res.json();
                 if (data && data.paid) {
                   clearInterval(timer);
+                  clearInterval(countdownInterval);
                   window.location.href = data.redirectUrl || '/tai-khoan/lich-dat/<%= current.id %>';
                 } else if (data && ['EXPIRED', 'CANCELLED'].includes(data.bookingStatus)) {
                   clearInterval(timer);
+                  clearInterval(countdownInterval);
                   window.location.reload();
                 }
               } catch (_) {}
