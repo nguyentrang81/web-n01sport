@@ -16,7 +16,7 @@ async function renderDraft(res, courtId, day, values = {}, quote = null) {
     schedule.day
   );
   return res.render('customer/bookings/create', {
-    pageTitle: 'Đặt sân ' + schedule.court.name, schedule, facilitySchedules, values, quote, today: today()
+    pageTitle: 'Đặt lịch · ' + schedule.court.name + ' | N01SPORT', schedule, facilitySchedules, values, quote, today: today()
   });
 }
 
