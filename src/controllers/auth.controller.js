@@ -246,6 +246,14 @@ async function completeGoogleSignIn(req, res, { email, fullName }) {
   delete req.session.oauthNextUrl;
   delete req.session.oauthState;
 
+  if (!user.phone) {
+    req.setFlash(
+      'warning',
+      `Chào mừng ${user.full_name}! Vui lòng bổ sung số điện thoại liên hệ trước khi đặt sân.`
+    );
+    return res.redirect(303, '/tai-khoan/ho-so?needPhone=1');
+  }
+
   if (isNewUser) {
     req.setFlash(
       'success',

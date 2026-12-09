@@ -12,10 +12,11 @@
       <li>
         <a href="/" class="nav-link <%= currentPath === '/' ? 'active' : '' %>">Trang chủ</a>
       </li>
-      <li>
-        <a href="/san" class="nav-link <%= currentPath.startsWith('/san') ? 'active' : '' %>">Tìm &amp; Đặt sân</a>
-      </li>
-      <% if (currentRoles.includes('CUSTOMER') || currentRoles.includes('COACH')) { %>
+      <% const isCustomerOrCoach = currentRoles.includes('CUSTOMER') || currentRoles.includes('COACH'); %>
+      <% if (isCustomerOrCoach) { %>
+        <li>
+          <a href="/san" class="nav-link <%= currentPath.startsWith('/san') ? 'active' : '' %>">Tìm &amp; Đặt sân</a>
+        </li>
         <li><a class="nav-link <%= currentPath.startsWith('/tai-khoan/lich-dat') ? 'active' : '' %>" href="/tai-khoan/lich-dat">Lịch đặt của tôi</a></li>
       <% } %>
       <% if (currentUser) { %>
@@ -58,6 +59,15 @@
           );
         }
 
+        const isAdmin = currentRoles.includes('SYSTEM_ADMIN');
+        const adminLinks = isAdmin
+          ? [
+              { label: 'Quản lý tài khoản', href: '/quan-tri/tai-khoan' },
+              { label: 'Nhật ký hệ thống', href: '/quan-tri/nhat-ky' }
+            ]
+          : [];
+        const activeAdmin = adminLinks.find(link => currentPath === link.href || currentPath.startsWith(link.href + '/'));
+
         const activeOperation = operationsLinks.find(link =>
           link.active ?? (currentPath === link.href || currentPath.startsWith(link.href + '/'))
         );
@@ -69,6 +79,18 @@
             <div class="card nav-menu-panel">
               <% for (const link of operationsLinks) { %>
                 <a href="<%= link.href %>" class="nav-link <%= link === activeOperation ? 'active' : '' %>"<% if (currentPath === link.href) { %> aria-current="page"<% } %>><%= link.label %></a>
+              <% } %>
+            </div>
+          </details>
+        </li>
+      <% } %>
+      <% if (adminLinks.length) { %>
+        <li>
+          <details class="nav-menu">
+            <summary class="nav-link <%= activeAdmin ? 'active' : '' %>">Quản trị</summary>
+            <div class="card nav-menu-panel">
+              <% for (const link of adminLinks) { %>
+                <a href="<%= link.href %>" class="nav-link <%= link === activeAdmin ? 'active' : '' %>"<% if (currentPath === link.href) { %> aria-current="page"<% } %>><%= link.label %></a>
               <% } %>
             </div>
           </details>

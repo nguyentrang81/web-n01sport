@@ -60,7 +60,7 @@
                   <td><%= p.on_hand %></td>
                   <td>
                     <input type="number" class="form-control" min="0" max="<%= p.on_hand %>" step="1"
-                      name="qty[<%= p.inventory_id %>]" value="0" <%= Number(p.on_hand) === 0 ? 'disabled' : '' %> />
+                      name="qty[inv_<%= p.inventory_id %>]" value="0" <%= Number(p.on_hand) === 0 ? 'disabled' : '' %> />
                   </td>
                 </tr>
               <% }); %>

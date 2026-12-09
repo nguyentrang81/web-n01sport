@@ -1976,6 +1976,12 @@ main.main-content {
   overflow-x: auto;
   background: #ffffff;
   border-bottom: 1px solid #cbd5e1;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.alobo-matrix-wrap::-webkit-scrollbar {
+  display: none;
 }
 
 .alobo-matrix-table {

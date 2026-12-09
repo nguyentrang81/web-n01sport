@@ -150,7 +150,7 @@ test('reception sales views render cleanly and escape user text', async () => {
     errors: {}
   });
   assert.ok(formHtml.includes('action="/le-tan/don-hang"'));
-  assert.ok(formHtml.includes('name="qty[10]"'));
+  assert.ok(formHtml.includes('name="qty[inv_10]"'));
 
   const showHtml = await ejs.renderFile(path.resolve(__dirname, '../../src/views/reception/sales/show.ejs'), {
     ...base,

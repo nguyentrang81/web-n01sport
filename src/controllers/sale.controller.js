@@ -50,7 +50,8 @@ async function store(req, res) {
       throw httpError(422, 'Số lượng sản phẩm phải là số nguyên dương.');
     }
     if (qty > 0) {
-      items.push({ inventoryId: id(invKey), quantity: qty });
+      const cleanInvId = invKey.startsWith('inv_') ? invKey.slice(4) : invKey;
+      items.push({ inventoryId: id(cleanInvId), quantity: qty });
     }
   }
 

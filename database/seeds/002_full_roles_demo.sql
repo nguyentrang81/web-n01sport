@@ -141,7 +141,7 @@ BEGIN
     SELECT id INTO v_fac_hc FROM facilities WHERE code = 'DN_HAICHAU' LIMIT 1;
 
     INSERT INTO facilities (created_by, code, name, address, district_label, ward_name, latitude, longitude, contact_phone, status)
-    VALUES (v_owner_uid, 'DN_THANHKHE', 'Tổ hợp Sân cầu lông & Pickleball Thanh Khê', '45 Điện Biên Phủ, Quận Thanh Khê, TP. Đà Nẵng', 'Thanh Khê', 'Phường Chính Gián', 16.065800, 108.194200, '02363888222', 'ACTIVE')
+    VALUES (v_owner_uid, 'DN_THANHKHE', 'Tổ hợp Thể thao N01 Thanh Khê', '45 Điện Biên Phủ, Quận Thanh Khê, TP. Đà Nẵng', 'Thanh Khê', 'Phường Chính Gián', 16.065800, 108.194200, '02363888222', 'ACTIVE')
     ON DUPLICATE KEY UPDATE name = VALUES(name), address = VALUES(address), district_label = VALUES(district_label), ward_name = VALUES(ward_name), status = 'ACTIVE';
     UPDATE facilities SET area_code='THANH_KHE' WHERE code='DN_THANHKHE';
     SELECT id INTO v_fac_tk FROM facilities WHERE code = 'DN_THANHKHE' LIMIT 1;
@@ -262,10 +262,21 @@ BEGIN
     INSERT INTO courts (facility_id, sport_type_id, code, name, description, status) VALUES
         (v_fac_hc, v_sp_badminton, 'HC_CL_01', 'Sân Cầu lông Thảm Yonex 01', 'Sân thảm Yonex tiêu chuẩn thi đấu, trần cao 11m, đèn LED chống lóa.', 'ACTIVE'),
         (v_fac_hc, v_sp_badminton, 'HC_CL_02', 'Sân Cầu lông Thảm Yonex 02', 'Sân thảm Yonex tiêu chuẩn thi đấu, thoáng mát, có khán đài mini.', 'ACTIVE'),
+        (v_fac_hc, v_sp_badminton, 'HC_CL_03', 'Sân Cầu lông Thảm Yonex 03', 'Sân thảm Yonex tiêu chuẩn thi đấu, ánh sáng đồng đều, mặt thảm chống trượt.', 'ACTIVE'),
+        (v_fac_hc, v_sp_badminton, 'HC_CL_04', 'Sân Cầu lông Thảm Yonex 04', 'Sân thảm Yonex tiêu chuẩn thi đấu, khu vực ghế ngồi rộng rãi.', 'ACTIVE'),
         (v_fac_hc, v_sp_pickleball, 'HC_PK_01', 'Sân Pickleball Indoor 01', 'Sân Pickleball trong nhà có mái che, mặt sân Acrylic 7 lớp êm chân.', 'ACTIVE'),
+        (v_fac_hc, v_sp_pickleball, 'HC_PK_02', 'Sân Pickleball Indoor 02', 'Sân Pickleball trong nhà có mái che, lưới chuẩn USAPA, thoáng mát.', 'ACTIVE'),
+        (v_fac_hc, v_sp_pickleball, 'HC_PK_03', 'Sân Pickleball Indoor 03', 'Sân Pickleball trong nhà có mái che, đèn LED chống chói tiêu chuẩn.', 'ACTIVE'),
         (v_fac_tk, v_sp_pickleball, 'TK_PK_01', 'Sân Pickleball Thanh Khê Center 01', 'Sân Pickleball chuẩn quốc tế, khu vực nghỉ có quạt điều hòa.', 'ACTIVE'),
+        (v_fac_tk, v_sp_pickleball, 'TK_PK_02', 'Sân Pickleball Thanh Khê Center 02', 'Sân Pickleball chuẩn quốc tế, mặt sân Acrylic êm ái.', 'ACTIVE'),
+        (v_fac_tk, v_sp_pickleball, 'TK_PK_03', 'Sân Pickleball Thanh Khê Center 03', 'Sân Pickleball chuẩn quốc tế, không gian rộng thoáng.', 'ACTIVE'),
+        (v_fac_tk, v_sp_pickleball, 'TK_PK_04', 'Sân Pickleball Thanh Khê Center 04', 'Sân Pickleball chuẩn quốc tế, gần khu vực căn tin tiện lợi.', 'ACTIVE'),
         (v_fac_tk, v_sp_football, 'TK_BD_01', 'Sân Bóng đá cỏ nhân tạo 5v5 A1', 'Cỏ nhân tạo FIFA Quality mới thay, hệ thống thoát nước nhanh.', 'ACTIVE'),
-        (v_fac_st, v_sp_tennis, 'ST_TN_01', 'Sân Tennis Sơn Trà Ocean View 01', 'Sân Tennis mặt cứng chuẩn ATP, không gian thoáng đãng gần biển Phạm Văn Đồng.', 'ACTIVE')
+        (v_fac_tk, v_sp_football, 'TK_BD_02', 'Sân Bóng đá cỏ nhân tạo 5v5 A2', 'Cỏ nhân tạo FIFA Quality, lưới chắn cao, đèn pha LED chuẩn ban đêm.', 'ACTIVE'),
+        (v_fac_tk, v_sp_football, 'TK_BD_03', 'Sân Bóng đá cỏ nhân tạo 5v5 A3', 'Cỏ nhân tạo FIFA Quality, có khu vực khán đài & nghỉ giữa hiệp.', 'ACTIVE'),
+        (v_fac_st, v_sp_tennis, 'ST_TN_01', 'Sân Tennis Sơn Trà Ocean View 01', 'Sân Tennis mặt cứng chuẩn ATP, không gian thoáng đãng gần biển Phạm Văn Đồng.', 'ACTIVE'),
+        (v_fac_st, v_sp_tennis, 'ST_TN_02', 'Sân Tennis Sơn Trà Ocean View 02', 'Sân Tennis mặt cứng chuẩn ATP, gió biển mát mẻ, đèn chiếu sáng chuẩn.', 'ACTIVE'),
+        (v_fac_st, v_sp_tennis, 'ST_TN_03', 'Sân Tennis Sơn Trà Ocean View 03', 'Sân Tennis mặt cứng chuẩn ATP, có khu vực ghế nghỉ có mái che.', 'ACTIVE')
     ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), status = 'ACTIVE';
 
     -- Gán giờ mở cửa (04:00 - 22:00) và bảng giá đã duyệt (90.000đ sáng/chiều, 130.000đ tối) cho tất cả các sân trên
@@ -273,7 +284,13 @@ BEGIN
         DECLARE done INT DEFAULT FALSE;
         DECLARE cur_court BIGINT;
         DECLARE court_cursor CURSOR FOR
-            SELECT id FROM courts WHERE code IN ('HC_CL_01', 'HC_CL_02', 'HC_PK_01', 'TK_PK_01', 'TK_BD_01', 'ST_TN_01');
+            SELECT id FROM courts WHERE code IN (
+                'HC_CL_01', 'HC_CL_02', 'HC_CL_03', 'HC_CL_04',
+                'HC_PK_01', 'HC_PK_02', 'HC_PK_03',
+                'TK_PK_01', 'TK_PK_02', 'TK_PK_03', 'TK_PK_04',
+                'TK_BD_01', 'TK_BD_02', 'TK_BD_03',
+                'ST_TN_01', 'ST_TN_02', 'ST_TN_03'
+            );
         DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
 
         OPEN court_cursor;

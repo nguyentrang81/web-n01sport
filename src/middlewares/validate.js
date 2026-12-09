@@ -1,5 +1,6 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[+]?[0-9]{7,15}$/;
+const VN_PHONE_REGEX = /^(?:0|\+84)(?:3|5|7|8|9)[0-9]{8}$/;
 
 function validateRegistrationInput(body = {}) {
   const errors = {};
@@ -26,8 +27,8 @@ function validateRegistrationInput(body = {}) {
     errors.email = 'Định dạng email không hợp lệ.';
   }
 
-  if (phone && !PHONE_REGEX.test(phone)) {
-    errors.phone = 'Số điện thoại phải gồm 7–15 chữ số (có thể bắt đầu bằng dấu +).';
+  if (phone && !VN_PHONE_REGEX.test(phone)) {
+    errors.phone = 'Số điện thoại không hợp lệ (đủ 10 số, đầu số di động VN: 03, 05, 07, 08, 09 hoặc +84).';
   }
 
   if (!password || password.length < 6) {
@@ -72,8 +73,10 @@ function validateProfileUpdateInput(body = {}) {
     errors.email = 'Định dạng email không hợp lệ.';
   }
 
-  if (phone && !PHONE_REGEX.test(phone)) {
-    errors.phone = 'Số điện thoại phải gồm 7–15 chữ số (có thể bắt đầu bằng dấu +).';
+  if (!phone) {
+    errors.phone = 'Vui lòng nhập số điện thoại liên hệ.';
+  } else if (!VN_PHONE_REGEX.test(phone)) {
+    errors.phone = 'Số điện thoại không hợp lệ (đủ 10 số, đầu số di động VN: 03, 05, 07, 08, 09 hoặc +84).';
   }
 
   return {

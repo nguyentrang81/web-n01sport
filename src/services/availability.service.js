@@ -7,8 +7,12 @@ const blockLabels = { INCIDENT: 'Bảo trì', MAINTENANCE: 'Bảo trì / Chặn 
 
 async function publicCourt(courtId) {
   const [[court]] = await pool.execute(
-    `SELECT c.id, c.name, c.facility_id, f.name AS facility_name, a.name AS area_name
-     FROM courts c JOIN facilities f ON f.id=c.facility_id JOIN facility_areas a ON a.code=f.area_code
+    `SELECT c.id, c.name, c.code, c.facility_id, c.sport_type_id, st.name AS sport_name,
+            f.name AS facility_name, a.name AS area_name
+     FROM courts c
+     JOIN facilities f ON f.id=c.facility_id
+     JOIN facility_areas a ON a.code=f.area_code
+     LEFT JOIN sport_types st ON st.id=c.sport_type_id
      WHERE c.id=? AND c.status='ACTIVE' AND f.status='ACTIVE' AND f.code<>'DEMO_DN'`,
     [courtId]
   );
@@ -102,12 +106,18 @@ async function quote(courtId, interval) {
   return { court: schedule.court, amount };
 }
 
-async function facilityDaily(facilityId, rawDay) {
+async function facilityDaily(facilityId, sportTypeId, rawDay) {
+  const params = [facilityId];
+  let sportClause = '';
+  if (sportTypeId) {
+    sportClause = ' AND c.sport_type_id=?';
+    params.push(sportTypeId);
+  }
   const [courts] = await pool.execute(
     `SELECT c.id FROM courts c JOIN facilities f ON f.id=c.facility_id
-     WHERE c.facility_id=? AND c.status='ACTIVE' AND f.status='ACTIVE' AND f.code<>'DEMO_DN'
+     WHERE c.facility_id=?${sportClause} AND c.status='ACTIVE' AND f.status='ACTIVE' AND f.code<>'DEMO_DN'
      ORDER BY c.id`,
-    [facilityId]
+    params
   );
   return Promise.all(courts.map(row => daily(row.id, rawDay)));
 }

@@ -1,0 +1,67 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Quản trị viên hệ thống</span>
+        <h1 class="section-title">Nhật ký hệ thống (Audit Logs)</h1>
+        <p class="section-subtitle">Theo dõi các thao tác quan trọng trong hệ thống N01SPORT.</p>
+      </div>
+      <a href="/quan-tri/tai-khoan" class="btn btn-outline">← Quản lý tài khoản</a>
+    </div>
+
+    <form method="get" action="/quan-tri/nhat-ky" class="filter-bar">
+      <div class="filter-item" style="flex:1.5;">
+        <label class="form-label" for="audit_q">Tìm theo hành động, đối tượng hoặc người thực hiện</label>
+        <input id="audit_q" name="q" class="form-control" placeholder="Ví dụ: ACCOUNT_LOCKED, BOOKING..." value="<%= filters.q %>">
+      </div>
+      <div class="filter-item">
+        <label class="form-label" for="audit_entity">Loại đối tượng</label>
+        <input id="audit_entity" name="entityType" class="form-control" placeholder="USER, BOOKING, COURT..." value="<%= filters.entityType %>">
+      </div>
+      <div style="display:flex;gap:0.5rem;">
+        <button class="btn btn-primary">Lọc</button>
+        <a href="/quan-tri/nhat-ky" class="btn btn-outline">Xóa lọc</a>
+      </div>
+    </form>
+
+    <div class="card table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Thời gian</th>
+            <th>Người thực hiện</th>
+            <th>Hành động</th>
+            <th>Đối tượng</th>
+            <th>Chi tiết</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% logs.forEach(item => { %>
+            <tr>
+              <td><%= formatDateTime(item.created_at) %></td>
+              <td>
+                <strong><%= item.actor_name || 'Hệ thống' %></strong>
+                <% if (item.actor_email) { %>
+                  <div style="font-size:0.8rem;color:var(--slate-500);"><%= item.actor_email %></div>
+                <% } %>
+              </td>
+              <td><code><%= item.action %></code></td>
+              <td><span class="badge badge-slate"><%= item.entity_type %></span> <code>#<%= item.entity_key %></code></td>
+              <td style="font-size:0.82rem;max-width:340px;word-break:break-word;">
+                <%= item.details ? (typeof item.details === 'string' ? item.details : JSON.stringify(item.details)) : '—' %>
+              </td>
+            </tr>
+          <% }); %>
+          <% if (!logs.length) { %>
+            <tr><td colspan="5" style="text-align:center;color:var(--slate-500);">Chưa có bản ghi nhật ký nào.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+<%- include('../../partials/footer') %>

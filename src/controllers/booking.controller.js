@@ -10,7 +10,11 @@ const { id, dateKey, today, httpError } = require('../utils/booking-time');
 
 async function renderDraft(res, courtId, day, values = {}, quote = null) {
   const schedule = await availability.daily(courtId, day);
-  const facilitySchedules = await availability.facilityDaily(schedule.court.facility_id, schedule.day);
+  const facilitySchedules = await availability.facilityDaily(
+    schedule.court.facility_id,
+    schedule.court.sport_type_id,
+    schedule.day
+  );
   return res.render('customer/bookings/create', {
     pageTitle: 'Đặt sân ' + schedule.court.name, schedule, facilitySchedules, values, quote, today: today()
   });
@@ -29,6 +33,10 @@ async function showQuote(req, res) {
 }
 
 async function store(req, res) {
+  if (!req.user.phone || !String(req.user.phone).trim()) {
+    req.setFlash('warning', 'Vui lòng bổ sung số điện thoại liên hệ trước khi đặt sân.');
+    return res.redirect(303, '/tai-khoan/ho-so?needPhone=1');
+  }
   const held = await booking.reserve(req.user, booking.input(req.body));
   req.setFlash('success', held.status === 'CONFIRMED'
     ? 'Đã xác nhận lịch đặt.'
@@ -87,4 +95,16 @@ async function saveManagementNote(req, res) {
   return res.redirect(303, '/quan-ly/lich-dat' + (day ? '?ngay=' + day : ''));
 }
 
-module.exports = { showCreate, showQuote, store, list, show, cancel, managementList, saveManagementNote };
+async function saveOwnNote(req, res) {
+  const bookingId = id(req.params.id);
+  const note = typeof req.body.note === 'string' ? req.body.note.trim() : '';
+  if (note.length > 500) {
+    throw httpError(422, 'Ghi chú của khách tối đa 500 ký tự.');
+  }
+  const saved = await bookingModel.saveOwnNote(req.user.id, bookingId, note || null);
+  if (!saved) throw httpError(404, 'Không tìm thấy lịch đặt.');
+  req.setFlash('success', 'Đã lưu ghi chú cho lịch đặt.');
+  return res.redirect(303, '/tai-khoan/lich-dat/' + bookingId);
+}
+
+module.exports = { showCreate, showQuote, store, list, show, cancel, saveOwnNote, managementList, saveManagementNote };
