@@ -90,6 +90,17 @@ async function reserve(user, values) {
     });
     return held;
   } catch (error) {
+    if (error && error.sqlState === '45000') {
+      console.error('[booking.reserve 45000]', {
+        courtId: values.courtId,
+        day: values.interval.day,
+        start: values.interval.start,
+        end: values.interval.end,
+        startsAt: values.interval.startsAt.toISOString(),
+        endsAt: values.interval.endsAt.toISOString(),
+        sqlMessage: error.sqlMessage
+      });
+    }
     throw conflict(error);
   }
 }

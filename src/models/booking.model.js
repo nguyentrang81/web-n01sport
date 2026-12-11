@@ -13,9 +13,14 @@ const fields = `b.id,b.code,b.status,b.start_at,b.end_at,b.expires_at,b.created_
       AND (b.status='CONFIRMED' OR b.expires_at>UTC_TIMESTAMP(6))) AS can_cancel`;
 const joins = 'FROM bookings b JOIN courts c ON c.id=b.court_id JOIN facilities f ON f.id=c.facility_id JOIN customers cu ON cu.id=b.customer_id LEFT JOIN users u ON u.id=cu.user_id';
 
+function toUtcSql(value) {
+  const d = value instanceof Date ? value : new Date(value);
+  return d.toISOString().slice(0, 19).replace('T', ' ');
+}
+
 async function hold({ code, customerId, courtId, interval, promotionId }) {
   const [result] = await pool.execute('CALL hold_booking(?,?,?,?,?,?,?,?)',
-    [code,customerId,courtId,null,interval.startsAt,interval.endsAt,promotionId,null]);
+    [code, customerId, courtId, null, toUtcSql(interval.startsAt), toUtcSql(interval.endsAt), promotionId, null]);
   return result[0][0];
 }
 
