@@ -76,4 +76,13 @@ async function simulate(req, res) {
   return res.redirect(303, '/chu-he-thong/hoan-tien');
 }
 
-module.exports = { request, qr, receipt, webhook, sepayWebhook, statusJson, simulate };
+async function history(req, res) {
+  const { transactions, summary } = await payments.listCustomerHistory(req.user.id);
+  return res.render('customer/payments/history', {
+    pageTitle: 'Lịch sử giao dịch · N01SPORT',
+    transactions,
+    summary
+  });
+}
+
+module.exports = { request, qr, receipt, history, webhook, sepayWebhook, statusJson, simulate };

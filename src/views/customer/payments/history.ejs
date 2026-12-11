@@ -1,0 +1,165 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<%
+  const statusMeta = {
+    SUCCEEDED: { label: 'Thành công', cls: 'status-confirmed' },
+    PENDING: { label: 'Đang chờ xử lý', cls: 'status-pending' },
+    FAILED: { label: 'Thất bại / Hết hạn', cls: 'status-cancelled' },
+    LATE_SUCCESS: { label: 'Đang đối soát', cls: 'status-pending' },
+    REJECTED: { label: 'Từ chối hoàn tiền', cls: 'status-cancelled' }
+  };
+  const txList = Array.isArray(transactions) ? transactions : [];
+  const counts = {
+    ALL: txList.length,
+    PAYMENT: txList.filter(t => t.kind === 'PAYMENT').length,
+    REFUND: txList.filter(t => t.kind === 'REFUND').length,
+    SUCCEEDED: txList.filter(t => t.status === 'SUCCEEDED').length,
+    OTHER: txList.filter(t => t.status !== 'SUCCEEDED').length
+  };
+%>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Quản lý dòng tiền cá nhân</span>
+        <h1 class="section-title">Lịch sử giao dịch</h1>
+        <p class="section-subtitle">Theo dõi toàn bộ giao dịch chuyển khoản VietQR và hoàn tiền hủy sân của tài khoản</p>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <a class="btn btn-outline" href="/tai-khoan/lich-dat">← Lịch đặt của tôi</a>
+        <a class="btn btn-primary" href="/san">Đặt sân mới</a>
+      </div>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;">
+      <div class="card" style="padding:1.15rem 1.25rem;">
+        <div style="font-size:0.82rem;color:var(--slate-500);font-weight:600;">Tổng đã thanh toán</div>
+        <div style="font-size:1.5rem;font-weight:900;color:var(--green-700);margin-top:0.25rem;">
+          <%= money(summary ? summary.totalPaid : 0) %>
+        </div>
+        <div style="font-size:0.78rem;color:var(--slate-500);margin-top:0.15rem;">
+          <%= summary ? summary.paymentCount : 0 %> giao dịch thanh toán
+        </div>
+      </div>
+      <div class="card" style="padding:1.15rem 1.25rem;">
+        <div style="font-size:0.82rem;color:var(--slate-500);font-weight:600;">Tổng đã hoàn tiền</div>
+        <div style="font-size:1.5rem;font-weight:900;color:#059669;margin-top:0.25rem;">
+          <%= money(summary ? summary.totalRefunded : 0) %>
+        </div>
+        <div style="font-size:0.78rem;color:var(--slate-500);margin-top:0.15rem;">
+          <%= summary ? summary.refundCount : 0 %> yêu cầu hoàn tiền
+        </div>
+      </div>
+      <div class="card" style="padding:1.15rem 1.25rem;">
+        <div style="font-size:0.82rem;color:var(--slate-500);font-weight:600;">Tổng số giao dịch</div>
+        <div style="font-size:1.5rem;font-weight:900;color:var(--slate-900);margin-top:0.25rem;">
+          <%= summary ? summary.totalCount : 0 %>
+        </div>
+        <div style="font-size:0.78rem;color:var(--slate-500);margin-top:0.15rem;">
+          Đồng bộ tự động qua VietQR / SePay
+        </div>
+      </div>
+    </div>
+
+    <% if (txList.length) { %>
+      <div class="alobo-chip-bar" id="tx-filter-tabs" role="tablist">
+        <button type="button" class="alobo-chip is-active" data-filter="ALL">Tất cả <span class="alobo-chip-count"><%= counts.ALL %></span></button>
+        <button type="button" class="alobo-chip" data-filter="PAYMENT">Thanh toán <span class="alobo-chip-count"><%= counts.PAYMENT %></span></button>
+        <button type="button" class="alobo-chip" data-filter="REFUND">Hoàn tiền <span class="alobo-chip-count"><%= counts.REFUND %></span></button>
+        <button type="button" class="alobo-chip" data-filter="SUCCEEDED">Thành công <span class="alobo-chip-count"><%= counts.SUCCEEDED %></span></button>
+        <button type="button" class="alobo-chip" data-filter="OTHER">Chờ xử lý / Khác <span class="alobo-chip-count"><%= counts.OTHER %></span></button>
+      </div>
+    <% } %>
+
+    <div class="card table-wrap">
+      <% if (!txList.length) { %>
+        <div style="text-align:center;padding:2rem 1rem;">
+          <p style="margin:0 0 0.75rem;color:var(--slate-600);font-weight:600;">Bạn chưa có giao dịch thanh toán hoặc hoàn tiền nào.</p>
+          <a class="btn btn-primary btn-sm" href="/san">Tìm &amp; Đặt sân ngay</a>
+        </div>
+      <% } else { %>
+        <table class="data-table" id="tx-history-table">
+          <thead>
+            <tr>
+              <th>Thời gian</th>
+              <th>Mã GD</th>
+              <th>Loại</th>
+              <th>Đơn đặt sân</th>
+              <th>Số tiền</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% txList.forEach(item => { %>
+              <% const meta = statusMeta[item.status] || { label: item.status, cls: 'status-cancelled' }; %>
+              <tr data-kind="<%= item.kind %>" data-status="<%= item.status === 'SUCCEEDED' ? 'SUCCEEDED' : 'OTHER' %>">
+                <td style="white-space:nowrap;"><%= item.occurredAt ? formatDateTime(item.occurredAt) : '—' %></td>
+                <td><code><%= item.txCode %></code></td>
+                <td>
+                  <% if (item.kind === 'REFUND') { %>
+                    <span class="alobo-status-badge status-completed">Hoàn tiền</span>
+                  <% } else { %>
+                    <span class="alobo-status-badge" style="background:var(--green-100);color:var(--green-800);">Thanh toán QR</span>
+                  <% } %>
+                </td>
+                <td>
+                  <div><strong><%= item.courtName %></strong></div>
+                  <div style="font-size:0.8rem;color:var(--slate-500);">
+                    <%= item.facilityName %> · <a href="/tai-khoan/lich-dat/<%= item.bookingId %>"><code><%= item.bookingCode %></code></a>
+                  </div>
+                </td>
+                <td style="white-space:nowrap;">
+                  <% if (item.kind === 'REFUND') { %>
+                    <strong style="color:#059669;">+<%= money(item.amount) %></strong>
+                  <% } else { %>
+                    <strong style="color:var(--slate-900);">-<%= money(item.amount) %></strong>
+                  <% } %>
+                </td>
+                <td>
+                  <span class="alobo-status-badge <%= meta.cls %>"><%= meta.label %></span>
+                </td>
+                <td>
+                  <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                    <a class="btn btn-outline btn-sm" href="/tai-khoan/lich-dat/<%= item.bookingId %>">Chi tiết đơn</a>
+                    <% if (item.kind === 'PAYMENT' && item.status === 'SUCCEEDED') { %>
+                      <a class="btn btn-primary btn-sm" href="/tai-khoan/lich-dat/<%= item.bookingId %>/bien-nhan">Biên nhận</a>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+        <p id="tx-history-empty" style="display:none;margin:1rem 0 0;color:var(--slate-500);text-align:center;">
+          Không có giao dịch nào thuộc bộ lọc này.
+        </p>
+        <script>
+          (function () {
+            const tabs = document.querySelectorAll('#tx-filter-tabs [data-filter]');
+            const rows = document.querySelectorAll('#tx-history-table tbody tr');
+            const emptyMsg = document.getElementById('tx-history-empty');
+            tabs.forEach(tab => {
+              tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('is-active'));
+                tab.classList.add('is-active');
+                const f = tab.dataset.filter;
+                let visible = 0;
+                rows.forEach(row => {
+                  const match = f === 'ALL' || row.dataset.kind === f || row.dataset.status === f;
+                  row.style.display = match ? '' : 'none';
+                  if (match) visible += 1;
+                });
+                if (emptyMsg) emptyMsg.style.display = visible ? 'none' : 'block';
+              });
+            });
+          })();
+        </script>
+      <% } %>
+    </div>
+  </div>
+</main>
+<%- include('../../partials/footer') %>

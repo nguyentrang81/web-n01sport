@@ -17,6 +17,7 @@ router.post('/tai-khoan/ho-so', requireAuth, accountController.updateProfile);
 router.post('/tai-khoan/mat-khau', requireAuth, accountController.changePassword);
 
 router.get('/tai-khoan/lich-dat', ...customerAccess, bookings.list);
+router.get('/tai-khoan/giao-dich', ...customerAccess, payments.history);
 router.get('/tai-khoan/lich-dat/:id', ...customerAccess, bookings.show);
 router.post('/tai-khoan/lich-dat/:id/ghi-chu', ...customerAccess, bookings.saveOwnNote);
 router.post('/tai-khoan/lich-dat/:id/huy', ...customerAccess, bookings.cancel);
