@@ -1,16 +1,16 @@
 :root {
-  --green-50: #f0fdf4;
-  --green-100: #dcfce7;
-  --green-200: #bbf7d0;
-  --green-300: #86efac;
-  --green-400: #4ade80;
-  --green-500: #22c55e;
-  --green-600: #16a34a;
-  --green-700: #15803d;
-  --green-800: #166534;
-  --green-900: #14532d;
-  --lime-400: #a3e635;
-  --lime-500: #84cc16;
+  --green-50: #f0f9ff;
+  --green-100: #e0f2fe;
+  --green-200: #bae6fd;
+  --green-300: #7dd3fc;
+  --green-400: #38bdf8;
+  --green-500: #0ea5e9;
+  --green-600: #0284c7;
+  --green-700: #0369a1;
+  --green-800: #075985;
+  --green-900: #0c4a6e;
+  --lime-400: #38bdf8;
+  --lime-500: #0ea5e9;
   --slate-50: #f8fafc;
   --slate-100: #f1f5f9;
   --slate-200: #e2e8f0;
@@ -29,8 +29,8 @@
   --radius-md: 16px;
   --radius-lg: 24px;
   --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 10px 30px -5px rgba(22, 163, 74, 0.12), 0 4px 12px rgba(15, 23, 42, 0.05);
-  --shadow-lg: 0 20px 45px -10px rgba(21, 128, 61, 0.18);
+  --shadow-md: 0 10px 30px -5px rgba(2, 132, 199, 0.14), 0 4px 12px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 20px 45px -10px rgba(3, 105, 161, 0.2);
 }
 
 * {
@@ -41,7 +41,7 @@
 
 body {
   font-family: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: linear-gradient(160deg, #f0fdf4 0%, #f8fafc 45%, #ecfdf5 100%);
+  background: linear-gradient(160deg, #f0f9ff 0%, #f8fafc 45%, #e0f2fe 100%);
   color: var(--slate-800);
   min-height: 100vh;
   display: flex;
@@ -108,7 +108,7 @@ a:hover {
   justify-content: center;
   font-weight: 900;
   font-size: 1.05rem;
-  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.3);
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.3);
 }
 
 .brand-sub {
@@ -233,14 +233,14 @@ a:hover {
 .btn-primary {
   background: linear-gradient(135deg, var(--green-500) 0%, var(--green-600) 100%);
   color: #ffffff;
-  box-shadow: 0 6px 18px rgba(22, 163, 74, 0.28);
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.28);
 }
 
 .btn-primary:hover {
   background: linear-gradient(135deg, var(--green-600) 0%, var(--green-700) 100%);
   color: #ffffff;
   transform: translateY(-1px);
-  box-shadow: 0 10px 22px rgba(22, 163, 74, 0.35);
+  box-shadow: 0 10px 22px rgba(2, 132, 199, 0.35);
 }
 
 .btn-outline {
@@ -352,7 +352,7 @@ a:hover {
 .mgmt-tab.active {
   background: linear-gradient(135deg, var(--green-600), var(--green-700));
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
 }
 
 .stats-grid {
@@ -560,7 +560,7 @@ a:hover {
   justify-content: space-between;
   color: #ffffff;
   background:
-    linear-gradient(180deg, rgba(6, 78, 59, 0.25) 0%, rgba(6, 48, 34, 0.78) 100%),
+    linear-gradient(180deg, rgba(12, 74, 110, 0.28) 0%, rgba(12, 45, 72, 0.8) 100%),
     url('/images/court-badminton.jpg') center / cover no-repeat;
   overflow: hidden;
   transition: transform 0.25s ease;
@@ -568,19 +568,19 @@ a:hover {
 
 .venue-cover.sport-pickleball {
   background:
-    linear-gradient(180deg, rgba(6, 78, 59, 0.25) 0%, rgba(6, 48, 34, 0.78) 100%),
+    linear-gradient(180deg, rgba(12, 74, 110, 0.28) 0%, rgba(12, 45, 72, 0.8) 100%),
     url('/images/court-pickleball.jpg') center / cover no-repeat;
 }
 
 .venue-cover.sport-football {
   background:
-    linear-gradient(180deg, rgba(6, 78, 59, 0.22) 0%, rgba(6, 48, 34, 0.78) 100%),
+    linear-gradient(180deg, rgba(12, 74, 110, 0.25) 0%, rgba(12, 45, 72, 0.8) 100%),
     url('/images/court-football.jpg') center / cover no-repeat;
 }
 
 .venue-cover.sport-tennis {
   background:
-    linear-gradient(180deg, rgba(6, 78, 59, 0.22) 0%, rgba(6, 48, 34, 0.78) 100%),
+    linear-gradient(180deg, rgba(12, 74, 110, 0.25) 0%, rgba(12, 45, 72, 0.8) 100%),
     url('/images/court-tennis.jpg') center / cover no-repeat;
 }
 
@@ -615,14 +615,14 @@ a:hover {
 }
 
 .venue-status-pill {
-  background: rgba(20, 83, 45, 0.75);
+  background: rgba(12, 74, 110, 0.78);
   backdrop-filter: blur(6px);
-  color: var(--lime-400);
+  color: #7dd3fc;
   padding: 0.24rem 0.7rem;
   border-radius: 999px;
   font-size: 0.76rem;
   font-weight: 700;
-  border: 1px solid rgba(163, 230, 53, 0.4);
+  border: 1px solid rgba(56, 189, 248, 0.45);
 }
 
 .venue-body {
@@ -771,7 +771,7 @@ a:hover {
   background: linear-gradient(135deg, var(--green-600), var(--green-700));
   color: #ffffff;
   border-color: var(--green-600);
-  box-shadow: 0 6px 15px rgba(22, 163, 74, 0.25);
+  box-shadow: 0 6px 15px rgba(2, 132, 199, 0.25);
 }
 
 .timetable-wrap {
@@ -983,7 +983,7 @@ main.main-content {
   overflow: hidden;
   border-radius: var(--radius-lg);
   background:
-    linear-gradient(115deg, rgba(6, 78, 59, 0.88) 0%, rgba(16, 109, 53, 0.72) 55%, rgba(6, 78, 59, 0.62) 100%),
+    linear-gradient(115deg, rgba(12, 74, 110, 0.9) 0%, rgba(2, 132, 199, 0.74) 55%, rgba(3, 105, 161, 0.66) 100%),
     url('/images/hero-sports.jpg') center / cover no-repeat;
   color: #ffffff;
   padding: 3rem 2.75rem;
@@ -999,7 +999,7 @@ main.main-content {
   width: 280px;
   height: 280px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(163, 230, 53, 0.35) 0%, rgba(255, 255, 255, 0) 70%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.35) 0%, rgba(255, 255, 255, 0) 70%);
   pointer-events: none;
 }
 
@@ -1189,7 +1189,7 @@ main.main-content {
   outline: none;
   border-color: var(--green-500);
   background: #ffffff;
-  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.15);
+  box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.18);
 }
 
 .form-control.is-invalid {
@@ -1610,7 +1610,7 @@ main.main-content {
   background: linear-gradient(135deg, var(--green-600), var(--green-700));
   border-color: var(--green-700);
   color: #ffffff;
-  box-shadow: 0 6px 14px rgba(22, 163, 74, 0.24);
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.24);
 }
 
 .alobo-day-pill .day-wd {
@@ -1689,7 +1689,7 @@ main.main-content {
   background: linear-gradient(135deg, var(--green-600), var(--green-700)) !important;
   border-color: var(--green-800) !important;
   color: #ffffff !important;
-  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.28);
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28);
   transform: translateY(-2px);
 }
 
@@ -1738,7 +1738,7 @@ main.main-content {
 .alobo-sticky-price {
   font-size: 1.2rem;
   font-weight: 900;
-  color: var(--lime-400, #a3e635);
+  color: var(--lime-400, #38bdf8);
 }
 
 .alobo-countdown-box {
@@ -1775,14 +1775,14 @@ main.main-content {
   border-radius: 50%;
   background: var(--green-600);
   display: inline-block;
-  box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55);
+  box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55);
   animation: alobo-pulse 1.8s infinite;
 }
 
 @keyframes alobo-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
-  70% { box-shadow: 0 0 0 9px rgba(22, 163, 74, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55); }
+  70% { box-shadow: 0 0 0 9px rgba(14, 165, 233, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); }
 }
 
 .alobo-status-badge {
@@ -1802,15 +1802,15 @@ main.main-content {
 
 /* ALOBO Multi-Court Visual Timeline Matrix */
 .alobo-shell {
-  background: #effcf4;
+  background: #f0f9ff;
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid var(--green-200);
-  box-shadow: 0 14px 36px rgba(0, 109, 53, 0.12);
+  box-shadow: 0 14px 36px rgba(3, 105, 161, 0.14);
 }
 
 .alobo-shell-header {
-  background: #006d35;
+  background: #0369a1;
   color: #ffffff;
   padding: 0.9rem 1.15rem 0.85rem;
 }
@@ -1915,13 +1915,13 @@ main.main-content {
 
 .alobo-dark-day.is-active {
   background: #ffffff;
-  color: #006d35;
+  color: #0369a1;
   border-color: #ffffff;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
 }
 
 .alobo-dark-day.is-active .wd {
-  color: #006d35;
+  color: #0369a1;
 }
 
 .alobo-legend-bar {
@@ -1950,7 +1950,7 @@ main.main-content {
 .alobo-swatch.sw-empty { background: #ffffff; border: 1px solid #cbd5e1; }
 .alobo-swatch.sw-booked { background: #ff5a5f; }
 .alobo-swatch.sw-locked { background: #9ca3af; }
-.alobo-swatch.sw-selected { background: #d1fae5; border: 2px solid #065f46; }
+.alobo-swatch.sw-selected { background: #bae6fd; border: 2px solid #0284c7; }
 
 .alobo-pricing-link {
   color: #fde047;
@@ -2024,8 +2024,8 @@ main.main-content {
 }
 
 .alobo-court-th {
-  background: #d8f5e3;
-  color: #065f46;
+  background: #e0f2fe;
+  color: #075985;
   font-size: 0.84rem;
   font-weight: 700;
   padding: 0.55rem 0.65rem;
@@ -2038,8 +2038,8 @@ main.main-content {
 }
 
 .alobo-court-th.is-current-court {
-  background: #bbf7d0;
-  color: #064e3b;
+  background: #bae6fd;
+  color: #0c4a6e;
   font-weight: 800;
 }
 
@@ -2059,7 +2059,7 @@ main.main-content {
 }
 
 .alobo-cell.cell-empty:hover {
-  background: #ecfdf5;
+  background: #f0f9ff;
 }
 
 .alobo-cell.cell-booked {
@@ -2071,18 +2071,18 @@ main.main-content {
 }
 
 .alobo-cell.cell-selected {
-  background: #d1fae5 !important;
-  border-top: 2px solid #065f46;
-  border-bottom: 2px solid #065f46;
-  border-right-color: rgba(6, 95, 70, 0.2);
+  background: #bae6fd !important;
+  border-top: 2px solid #0284c7;
+  border-bottom: 2px solid #0284c7;
+  border-right-color: rgba(2, 132, 199, 0.25);
 }
 
 .alobo-cell.cell-sel-start {
-  border-left: 2px solid #065f46;
+  border-left: 2px solid #0284c7;
 }
 
 .alobo-cell.cell-sel-end {
-  border-right: 2px solid #065f46 !important;
+  border-right: 2px solid #0284c7 !important;
 }
 
 .alobo-cell-btn {
@@ -2102,7 +2102,7 @@ main.main-content {
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.8rem 1rem;
-  background: #effcf4;
+  background: #f0f9ff;
 }
 
 .alobo-scroll-pill {
@@ -2118,12 +2118,12 @@ main.main-content {
 
 .alobo-scroll-pill input[type="range"] {
   width: 100%;
-  accent-color: #16a34a;
+  accent-color: #0284c7;
   cursor: pointer;
 }
 
 .alobo-bottom-bar {
-  background: #006d35;
+  background: #0c4a6e;
   color: #ffffff;
   padding: 0.9rem 1.15rem 1rem;
   display: grid;
@@ -2146,7 +2146,7 @@ main.main-content {
 
 .alobo-bottom-detail {
   font-size: 0.88rem;
-  color: #bbf7d0;
+  color: #bae6fd;
   font-weight: 600;
 }
 
