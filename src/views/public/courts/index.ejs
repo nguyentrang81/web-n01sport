@@ -148,27 +148,9 @@
             </div>
 
             <div class="venue-footer">
-              <div>
-                <span style="font-size:0.76rem;color:var(--slate-500);display:block;">Giá thuê theo giờ</span>
-                <span class="court-price">
-                  <% if (court.min_rate !== null) { %>
-                    <%= Number(court.min_rate).toLocaleString('vi-VN') %>đ
-                    <% if (court.max_rate && Number(court.max_rate) !== Number(court.min_rate)) { %>
-                      – <%= Number(court.max_rate).toLocaleString('vi-VN') %>đ
-                    <% } %>
-                  <% } else { %>
-                    Liên hệ
-                  <% } %>
-                </span>
-              </div>
-              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;justify-content:flex-end;">
-                <a href="/san/<%= court.id %>?ngay=<%= filters.day %>" class="btn btn-outline btn-sm">
-                  Xem lịch
-                </a>
-                <a href="/san/<%= court.id %>/dat-san?ngay=<%= filters.day %>" class="btn btn-primary btn-sm">
-                  Đặt ngay
-                </a>
-              </div>
+              <a href="/san/<%= court.id %>/dat-san?ngay=<%= filters.day %>" class="btn btn-primary btn-sm" style="width:100%;justify-content:center;">
+                Đặt sân ngay
+              </a>
             </div>
           </article>
         <% }); %>
