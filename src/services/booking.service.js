@@ -1,4 +1,5 @@
 const { randomUUID } = require('node:crypto');
+const pool = require('../config/database');
 const booking = require('../models/booking.model');
 const customer = require('../models/customer.model');
 const notificationModel = require('../models/notification.model');
@@ -91,6 +92,29 @@ async function reserve(user, values) {
     return held;
   } catch (error) {
     if (error && error.sqlState === '45000') {
+      let dbDiag = null;
+      if (error.sqlMessage === 'Bookings use half-hour slots from 04:00 to 22:00') {
+        try {
+          const s = values.interval.startsAt.toISOString().slice(0, 19).replace('T', ' ');
+          const e = values.interval.endsAt.toISOString().slice(0, 19).replace('T', ' ');
+          const [[calc]] = await pool.execute(
+            `SELECT @@session.time_zone AS tz,
+                    DATE(CAST(? AS DATETIME(6)) + INTERVAL 7 HOUR) AS d1,
+                    DATE(CAST(? AS DATETIME(6)) + INTERVAL 7 HOUR) AS d2,
+                    TIME_TO_SEC(TIME(CAST(? AS DATETIME(6)) + INTERVAL 7 HOUR)) AS s1,
+                    TIME_TO_SEC(TIME(CAST(? AS DATETIME(6)) + INTERVAL 7 HOUR)) AS s2`,
+            [s, e, s, e]
+          );
+          const [[proc]] = await pool.execute(
+            `SELECT SUBSTRING(ROUTINE_DEFINITION, LOCATE('7 HOUR', ROUTINE_DEFINITION) - 30, 320) AS def
+             FROM information_schema.ROUTINES
+             WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME = 'hold_booking'`
+          );
+          dbDiag = { calc, def: proc?.def };
+        } catch (diagErr) {
+          dbDiag = { diagError: diagErr.message };
+        }
+      }
       console.error('[booking.reserve 45000]', {
         courtId: values.courtId,
         day: values.interval.day,
@@ -98,7 +122,8 @@ async function reserve(user, values) {
         end: values.interval.end,
         startsAt: values.interval.startsAt.toISOString(),
         endsAt: values.interval.endsAt.toISOString(),
-        sqlMessage: error.sqlMessage
+        sqlMessage: error.sqlMessage,
+        dbDiag
       });
     }
     throw conflict(error);
