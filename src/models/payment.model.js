@@ -31,9 +31,10 @@ async function listCustomerHistory(userId) {
               c.name AS court_name, f.name AS facility_name
        FROM payments p
        JOIN bookings b ON b.id = p.booking_id
+       JOIN customers cu ON cu.id = b.customer_id
        JOIN courts c ON c.id = b.court_id
        JOIN facilities f ON f.id = c.facility_id
-       WHERE b.customer_id = ?
+       WHERE cu.user_id = ?
        ORDER BY COALESCE(p.received_at, p.created_at) DESC, p.id DESC
        LIMIT 100`,
       [userId]
@@ -45,10 +46,11 @@ async function listCustomerHistory(userId) {
        FROM refund_requests rr
        JOIN payments p ON p.id = rr.payment_id
        JOIN bookings b ON b.id = p.booking_id
+       JOIN customers cu ON cu.id = b.customer_id
        JOIN courts c ON c.id = b.court_id
        JOIN facilities f ON f.id = c.facility_id
        LEFT JOIN refunds r ON r.id = (SELECT MAX(r2.id) FROM refunds r2 WHERE r2.request_id = rr.id)
-       WHERE b.customer_id = ?
+       WHERE cu.user_id = ?
        ORDER BY COALESCE(r.settled_at, rr.requested_at) DESC, rr.id DESC
        LIMIT 100`,
       [userId]

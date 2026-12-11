@@ -63,6 +63,8 @@ test('paymentModel.listCustomerHistory scopes by userId, merges payments & refun
     assert.equal(calls.length, 2);
     assert.deepEqual(calls[0].params, [42]);
     assert.deepEqual(calls[1].params, [42]);
+    assert.match(calls[0].sql, /JOIN customers cu ON cu\.id = b\.customer_id[\s\S]*WHERE cu\.user_id = \?/);
+    assert.match(calls[1].sql, /JOIN customers cu ON cu\.id = b\.customer_id[\s\S]*WHERE cu\.user_id = \?/);
     assert.equal(transactions.length, 3);
     assert.equal(transactions[0].kind, 'REFUND');
     assert.equal(transactions[0].txCode, 'RF21');

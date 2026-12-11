@@ -2011,16 +2011,44 @@ main.main-content {
 }
 
 .alobo-time-th {
+  position: relative;
   background: #bfe9ff;
   color: #0f172a;
   font-size: 0.76rem;
   font-weight: 700;
+  width: 54px;
   min-width: 54px;
-  padding: 0.45rem 0.25rem;
-  text-align: left;
+  height: 36px;
+  padding: 0;
+  text-align: center;
   border-bottom: 1px solid #94a3b8;
-  border-right: 1px solid rgba(148, 163, 184, 0.35);
+  border-right: 0;
   white-space: nowrap;
+  overflow: visible;
+}
+
+.alobo-time-th > span {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  transform: translateX(-50%);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.alobo-time-th.is-first-tick > span {
+  transform: translateX(-12%);
+}
+
+.alobo-time-th::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  bottom: 0;
+  width: 2px;
+  height: 7px;
+  background: #d97706;
+  border-radius: 1px 1px 0 0;
 }
 
 .alobo-court-th {

@@ -87,11 +87,11 @@
             <thead>
               <tr>
                 <th class="alobo-sticky-col alobo-corner-cell">Sân</th>
-                <% timeAxis.forEach((slot) => { %>
-                  <th class="alobo-time-th"><span><%= slot.startHm %></span></th>
+                <% timeAxis.forEach((slot, sIdx) => { %>
+                  <th class="alobo-time-th <%= sIdx === 0 ? 'is-first-tick' : '' %>"><span><%= slot.startHm %></span></th>
                 <% }); %>
                 <% if (timeAxis.length) { %>
-                  <th class="alobo-time-th" style="min-width:44px;border-right:0;"><span><%= timeAxis[timeAxis.length - 1].endHm %></span></th>
+                  <th class="alobo-time-th" style="min-width:42px;width:42px;border-right:0;"><span><%= timeAxis[timeAxis.length - 1].endHm %></span></th>
                 <% } %>
               </tr>
             </thead>
