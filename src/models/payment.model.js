@@ -40,7 +40,7 @@ async function listCustomerHistory(userId) {
     ),
     pool.execute(
       `SELECT rr.id, p.booking_id, rr.amount, rr.status AS request_status,
-              r.status AS refund_status, r.settled_at, rr.created_at,
+              r.status AS refund_status, r.settled_at, rr.requested_at,
               b.code AS booking_code, c.name AS court_name, f.name AS facility_name
        FROM refund_requests rr
        JOIN payments p ON p.id = rr.payment_id
@@ -49,7 +49,7 @@ async function listCustomerHistory(userId) {
        JOIN facilities f ON f.id = c.facility_id
        LEFT JOIN refunds r ON r.id = (SELECT MAX(r2.id) FROM refunds r2 WHERE r2.request_id = rr.id)
        WHERE b.customer_id = ?
-       ORDER BY COALESCE(r.settled_at, rr.created_at) DESC, rr.id DESC
+       ORDER BY COALESCE(r.settled_at, rr.requested_at) DESC, rr.id DESC
        LIMIT 100`,
       [userId]
     )
@@ -85,7 +85,7 @@ async function listCustomerHistory(userId) {
       amount: Number(row.amount || 0),
       status,
       providerRef: row.request_status || '',
-      occurredAt: row.settled_at || row.created_at
+      occurredAt: row.settled_at || row.requested_at
     };
   });
 

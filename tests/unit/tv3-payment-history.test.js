@@ -50,7 +50,7 @@ test('paymentModel.listCustomerHistory scopes by userId, merges payments & refun
         request_status: 'APPROVED',
         refund_status: 'SUCCEEDED',
         settled_at: '2026-12-11T09:30:00Z',
-        created_at: '2026-12-11T09:00:00Z',
+        requested_at: '2026-12-11T09:00:00Z',
         booking_code: 'BK-20261210-001',
         court_name: 'Sân 1',
         facility_name: 'Cụm sân Thể thao N01 Hải Châu'
