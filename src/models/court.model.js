@@ -178,11 +178,15 @@ async function searchPublicCourts(filters = {}) {
     conditions.push('(c.name LIKE ? OR f.name LIKE ? OR f.address LIKE ? OR a.name LIKE ?)');
     params.push(...Array(4).fill('%' + q + '%'));
   }
-  for (const [value, condition] of [[mon, 'c.sport_type_id=?'], [khuVuc, 'a.code=?'], [facilityId, 'f.id=?']]) {
+  for (const [value, condition] of [[mon, 'c.sport_type_id=?'], [facilityId, 'f.id=?']]) {
     if (value) {
       conditions.push(condition);
       params.push(value);
     }
+  }
+  if (khuVuc) {
+    conditions.push('(a.code=? OR f.district_label=(SELECT fa.name FROM facility_areas fa WHERE fa.code=? LIMIT 1))');
+    params.push(khuVuc, khuVuc);
   }
   if (minPrice !== undefined) { conditions.push('r.min_rate>=?'); params.push(minPrice); }
   if (maxPrice !== undefined) { conditions.push('r.min_rate<=?'); params.push(maxPrice); }
