@@ -298,6 +298,23 @@ async function assignReceptionist({ actor, employeeId, facilityId, positionCode 
     );
     const assignmentId = assignRes.insertId;
 
+    if (emp.user_id) {
+      const [[staffRole]] = await conn.execute(`SELECT id FROM roles WHERE code = 'STAFF' LIMIT 1`);
+      if (staffRole) {
+        const [[existingGrant]] = await conn.execute(
+          `SELECT id FROM user_role_grants WHERE user_id = ? AND role_id = ? AND facility_id = ? AND revoked_at IS NULL LIMIT 1`,
+          [emp.user_id, staffRole.id, facilityId]
+        );
+        if (!existingGrant) {
+          await conn.execute(
+            `INSERT INTO user_role_grants (user_id, role_id, facility_id, staff_assignment_id, granted_by, granted_at, reason)
+             VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(6), ?)`,
+            [emp.user_id, staffRole.id, facilityId, assignmentId, actor.id, `Phân công vị trí ${safePosition} tại cơ sở`]
+          );
+        }
+      }
+    }
+
     await conn.execute(
       `INSERT INTO audit_logs (actor_id, facility_id, action, entity_type, entity_key, details)
        VALUES (?, ?, 'STAFF_RECEPTIONIST_ASSIGNED', 'facility_staff_assignments', ?, ?)`,

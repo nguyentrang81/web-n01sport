@@ -139,6 +139,44 @@ async function ensureFiveClubFacilities() {
     const [[mgrUser]] = await pool.execute(`SELECT id FROM users WHERE email = 'manager@n01sport.vn' LIMIT 1`);
     const [[admUser]] = await pool.execute(`SELECT id FROM users WHERE email = 'admin@n01sport.vn' LIMIT 1`);
     const [[staffRole]] = await pool.execute(`SELECT id FROM roles WHERE code = 'STAFF' LIMIT 1`);
+    const [[mgrRole]] = await pool.execute(`SELECT id FROM roles WHERE code = 'FACILITY_MANAGER' LIMIT 1`);
+
+    // 5. Grant manager@n01sport.vn FACILITY_MANAGER across all active facilities that don't have another manager yet
+    if (mgrUser && admUser && mgrRole) {
+      const [[mgrEmp]] = await pool.execute('SELECT id FROM employees WHERE user_id = ? LIMIT 1', [mgrUser.id]);
+      if (mgrEmp) {
+        const [allFacs] = await pool.execute(`SELECT id, code, name FROM facilities WHERE status = 'ACTIVE' AND code <> 'DEMO_DN'`);
+        for (const fac of allFacs) {
+          let [[mgrAssign]] = await pool.execute(
+            `SELECT id, employee_id FROM facility_manager_assignments WHERE facility_id = ? AND ends_at IS NULL LIMIT 1`,
+            [fac.id]
+          );
+          if (!mgrAssign) {
+            const [res] = await pool.execute(
+              `INSERT INTO facility_manager_assignments (facility_id, employee_id, appointed_by, decision_ref, starts_at)
+               VALUES (?, ?, ?, ?, DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 30 DAY))`,
+              [fac.id, mgrEmp.id, owner.id, `QD-BN-2026-${fac.code}`]
+            );
+            mgrAssign = { id: res.insertId, employee_id: mgrEmp.id };
+          }
+          if (Number(mgrAssign.employee_id) === Number(mgrEmp.id)) {
+            const [[mgrGrant]] = await pool.execute(
+              `SELECT id FROM user_role_grants
+               WHERE user_id = ? AND role_id = ? AND facility_id = ? AND revoked_at IS NULL LIMIT 1`,
+              [mgrUser.id, mgrRole.id, fac.id]
+            );
+            if (!mgrGrant) {
+              await pool.execute(
+                `INSERT INTO user_role_grants (user_id, role_id, facility_id, manager_assignment_id, granted_by, granted_at, reason)
+                 VALUES (?, ?, ?, ?, ?, DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 15 DAY), ?)`,
+                [mgrUser.id, mgrRole.id, fac.id, mgrAssign.id, admUser.id, `Bổ nhiệm Quản lý cơ sở ${fac.name}`]
+              );
+            }
+          }
+        }
+      }
+    }
+
     if (staffUser && mgrUser && admUser && staffRole) {
       const [[staffEmp]] = await pool.execute('SELECT id FROM employees WHERE user_id = ? LIMIT 1', [staffUser.id]);
       if (staffEmp) {
