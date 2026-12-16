@@ -29,7 +29,16 @@
       <input id="rev_to" class="form-control" type="date" name="to" value="<%= to %>" required>
     </div>
     <div class="filter-item">
-      <label class="form-label" for="rev_facility">Cơ sở</label>
+      <label class="form-label" for="rev_cluster">Cụm cơ sở</label>
+      <select id="rev_cluster" class="form-control" name="cluster">
+        <option value="">Tất cả cụm cơ sở</option>
+        <% (typeof clusters !== 'undefined' ? clusters : []).forEach(cl => { %>
+          <option value="<%= cl %>" <%= (typeof cluster !== 'undefined' && cluster === cl) ? 'selected' : '' %>>Cụm <%= cl %></option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="filter-item">
+      <label class="form-label" for="rev_facility">Cơ sở / Sân</label>
       <select id="rev_facility" class="form-control" name="facilityId">
         <option value="">Tất cả cơ sở được phép</option>
         <% facilities.forEach(f=>{ %><option value="<%= f.id %>" <%= Number(facilityId)===Number(f.id)?'selected':'' %>><%= f.name %></option><% }); %>

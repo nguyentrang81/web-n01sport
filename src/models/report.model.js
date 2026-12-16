@@ -11,14 +11,21 @@ function matchesServiceType(category, serviceType) {
   return true;
 }
 
-async function revenue(user, { facilityId, from, to, groupBy = 'day', serviceType = '' }) {
+async function revenue(user, { facilityId, cluster = '', from, to, groupBy = 'day', serviceType = '' }) {
   const normalizedServiceType = ['COURT', 'SERVICE', 'SALE', 'RENT'].includes(serviceType) ? serviceType : '';
   const facilities = await facility.listAccessibleFacilities(user);
   if (!facilities.length) throw httpError(403, 'Bạn không có quyền xem doanh thu.');
   if (facilityId && !facilities.some((f) => Number(f.id) === facilityId)) {
     throw httpError(403, 'Bạn không quản lý cơ sở này.');
   }
-  const selected = facilityId ? facilities.filter((f) => Number(f.id) === facilityId) : facilities;
+  const clusters = [...new Set(facilities.map((f) => String(f.district_label || f.ward_name || '').trim()).filter(Boolean))];
+  const normalizedCluster = clusters.includes(cluster) ? cluster : '';
+  const clusterFiltered = normalizedCluster
+    ? facilities.filter((f) => String(f.district_label || f.ward_name || '').trim() === normalizedCluster)
+    : facilities;
+  const selected = facilityId
+    ? facilities.filter((f) => Number(f.id) === facilityId)
+    : (clusterFiltered.length ? clusterFiltered : facilities);
   const placeholders = selected.map(() => '?').join(',');
   const ids = selected.map((f) => f.id);
   const periodMode = groupBy === 'month' ? 'month' : 'day';
@@ -149,6 +156,8 @@ async function revenue(user, { facilityId, from, to, groupBy = 'day', serviceTyp
 
   return {
     facilities,
+    clusters,
+    cluster: normalizedCluster,
     facilityId: facilityId || '',
     from,
     to,
