@@ -121,7 +121,7 @@ async function findById(employeeId) {
   return row || null;
 }
 
-async function createEmployee({ actor, facilityId, employeeCode, fullName, phone = null, linkEmail = '' }) {
+async function createEmployee({ actor, facilityId, employeeCode, fullName, phone = null, linkEmail = '', positionCode = '' }) {
   const allowed = await facilityModel.canAccessFacility(actor, facilityId);
   if (!allowed) {
     throw httpError(403, 'Bạn không có quyền thêm nhân sự cho cơ sở này.');
@@ -131,6 +131,13 @@ async function createEmployee({ actor, facilityId, employeeCode, fullName, phone
   const name = String(fullName || '').trim();
   const cleanPhone = phone ? String(phone).trim() : null;
   const normalizedEmail = linkEmail ? String(linkEmail).trim().toLowerCase() : '';
+  const cleanPosition = ['RECEPTIONIST', 'TECHNICAL', 'CLEANING', 'FACILITY_MANAGER'].includes(String(positionCode || '').toUpperCase())
+    ? String(positionCode).toUpperCase()
+    : '';
+
+  if (cleanPosition === 'FACILITY_MANAGER' && !facilityModel.hasGlobalOwnerAccess(actor)) {
+    throw httpError(403, 'Chỉ Chủ hệ thống (OWNER) mới được bổ nhiệm Quản lý cơ sở.');
+  }
 
   if (!/^[A-Z0-9_-]{3,40}$/.test(code)) {
     throw httpError(422, 'Mã nhân viên gồm 3–40 ký tự chữ in hoa, số, gạch ngang hoặc gạch dưới.');
@@ -177,10 +184,65 @@ async function createEmployee({ actor, facilityId, employeeCode, fullName, phone
     );
     const employeeId = insertRes.insertId;
 
+    if (cleanPosition === 'FACILITY_MANAGER') {
+      if (!linkedUserId) {
+        throw httpError(422, 'Cần nhập Email tài khoản đang hoạt động để bổ nhiệm Quản lý cơ sở.');
+      }
+      const [[existingMgr]] = await conn.execute(
+        `SELECT id FROM facility_manager_assignments WHERE facility_id = ? AND ends_at IS NULL LIMIT 1`,
+        [facilityId]
+      );
+      if (existingMgr) {
+        throw httpError(409, 'Cơ sở này hiện đã có Quản lý cơ sở đang phụ trách.');
+      }
+      const decisionRef = `QD-BN-${code}-${Date.now().toString().slice(-4)}`;
+      const [mgrRes] = await conn.execute(
+        `INSERT INTO facility_manager_assignments (facility_id, employee_id, appointed_by, decision_ref, starts_at)
+         VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6))`,
+        [facilityId, employeeId, actor.id, decisionRef]
+      );
+      const [[mgrRole]] = await conn.execute(`SELECT id FROM roles WHERE code = 'FACILITY_MANAGER' LIMIT 1`);
+      if (mgrRole) {
+        const [[existingGrant]] = await conn.execute(
+          `SELECT id FROM user_role_grants WHERE user_id = ? AND role_id = ? AND facility_id = ? AND revoked_at IS NULL LIMIT 1`,
+          [linkedUserId, mgrRole.id, facilityId]
+        );
+        if (!existingGrant) {
+          await conn.execute(
+            `INSERT INTO user_role_grants (user_id, role_id, facility_id, manager_assignment_id, granted_by, granted_at, reason)
+             VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(6), ?)`,
+            [linkedUserId, mgrRole.id, facilityId, mgrRes.insertId, actor.id, `Bổ nhiệm Quản lý cơ sở (${decisionRef})`]
+          );
+        }
+      }
+    } else if (['RECEPTIONIST', 'TECHNICAL', 'CLEANING'].includes(cleanPosition)) {
+      const [assignRes] = await conn.execute(
+        `INSERT INTO facility_staff_assignments (facility_id, employee_id, assigned_by, position_code, starts_at)
+         VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6))`,
+        [facilityId, employeeId, actor.id, cleanPosition]
+      );
+      if (linkedUserId) {
+        const [[staffRole]] = await conn.execute(`SELECT id FROM roles WHERE code = 'STAFF' LIMIT 1`);
+        if (staffRole) {
+          const [[existingGrant]] = await conn.execute(
+            `SELECT id FROM user_role_grants WHERE user_id = ? AND role_id = ? AND facility_id = ? AND revoked_at IS NULL LIMIT 1`,
+            [linkedUserId, staffRole.id, facilityId]
+          );
+          if (!existingGrant) {
+            await conn.execute(
+              `INSERT INTO user_role_grants (user_id, role_id, facility_id, staff_assignment_id, granted_by, granted_at, reason)
+               VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(6), ?)`,
+              [linkedUserId, staffRole.id, facilityId, assignRes.insertId, actor.id, `Phân công vị trí ${cleanPosition} khi tạo nhân viên`]
+            );
+          }
+        }
+      }
+    }
+
     await conn.execute(
       `INSERT INTO audit_logs (actor_id, facility_id, action, entity_type, entity_key, details)
        VALUES (?, ?, 'EMPLOYEE_CREATED', 'employees', ?, ?)`,
-      [actor.id, facilityId, String(employeeId), JSON.stringify({ employeeCode: code, linkedUserId })]
+      [actor.id, facilityId, String(employeeId), JSON.stringify({ employeeCode: code, linkedUserId, positionCode: cleanPosition || null })]
     );
 
     await conn.commit();

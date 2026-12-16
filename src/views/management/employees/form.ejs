@@ -11,7 +11,7 @@
         <span class="badge badge-green" style="margin-bottom:0.35rem;">Nhân sự · Thêm hồ sơ mới</span>
         <h1 class="section-title">Tạo hồ sơ nhân viên</h1>
         <p class="section-subtitle">
-          Tạo mới hồ sơ trong bảng nhân sự cơ sở. Việc cấp tài khoản đăng nhập hoặc phân quyền hệ thống do Quản trị viên thực hiện riêng.
+          Tạo mới hồ sơ nhân sự cơ sở và chọn phân quyền vị trí công việc ngay (Lễ tân, Kỹ thuật, Vệ sinh<% if (currentRoles && currentRoles.includes('OWNER')) { %>, Quản lý cơ sở<% } %>).
         </p>
       </div>
       <a href="/quan-ly/nhan-vien" class="btn btn-outline">← Quay lại danh sách</a>
@@ -60,11 +60,30 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="emp_link_email">Email tài khoản sẵn có muốn liên kết (tùy chọn)</label>
-          <input id="emp_link_email" type="email" name="link_email" class="form-control <%= errors.link_email ? 'is-invalid' : '' %>"
-            value="<%= formData.link_email || '' %>" placeholder="Để trống nếu chưa có tài khoản đăng nhập" />
-          <% if (errors.link_email) { %><div class="field-error"><%= errors.link_email %></div><% } %>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="emp_position">Phân quyền vị trí nhân viên</label>
+            <select id="emp_position" name="position_code" class="form-control <%= errors.position_code ? 'is-invalid' : '' %>">
+              <option value="" <%= !formData.position_code ? 'selected' : '' %>>Chưa phân công ngay (chỉ tạo hồ sơ)</option>
+              <option value="RECEPTIONIST" <%= formData.position_code === 'RECEPTIONIST' ? 'selected' : '' %>>Nhân viên Lễ tân (RECEPTIONIST)</option>
+              <option value="TECHNICAL" <%= formData.position_code === 'TECHNICAL' ? 'selected' : '' %>>Nhân viên Kỹ thuật (TECHNICAL)</option>
+              <option value="CLEANING" <%= formData.position_code === 'CLEANING' ? 'selected' : '' %>>Nhân viên Vệ sinh (CLEANING)</option>
+              <% if (currentRoles && currentRoles.includes('OWNER')) { %>
+                <option value="FACILITY_MANAGER" <%= formData.position_code === 'FACILITY_MANAGER' ? 'selected' : '' %>>Quản lý cơ sở (FACILITY_MANAGER)</option>
+              <% } %>
+            </select>
+            <% if (errors.position_code) { %><div class="field-error"><%= errors.position_code %></div><% } %>
+            <div style="font-size:0.78rem;color:var(--slate-500);margin-top:0.25rem;">
+              Nếu có nhập Email tài khoản liên kết, hệ thống sẽ tự động cấp quyền đăng nhập đúng phân khu tương ứng.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="emp_link_email">Email tài khoản sẵn có muốn liên kết (tùy chọn)</label>
+            <input id="emp_link_email" type="email" name="link_email" class="form-control <%= errors.link_email ? 'is-invalid' : '' %>"
+              value="<%= formData.link_email || '' %>" placeholder="Để trống nếu chưa có tài khoản đăng nhập" />
+            <% if (errors.link_email) { %><div class="field-error"><%= errors.link_email %></div><% } %>
+          </div>
         </div>
 
         <div style="display:flex;justify-content:flex-end;gap:0.75rem;margin-top:0.5rem;">

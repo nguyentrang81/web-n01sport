@@ -19,6 +19,9 @@ function validateCreateBody(body = {}) {
   const fullName = String(body.full_name || '').trim();
   const phone = String(body.phone || '').trim();
   const linkEmail = String(body.link_email || '').trim().toLowerCase();
+  const rawPos = String(body.position_code || '').trim().toUpperCase();
+  const allowedPositions = ['', 'RECEPTIONIST', 'TECHNICAL', 'CLEANING', 'FACILITY_MANAGER'];
+  const positionCode = allowedPositions.includes(rawPos) ? rawPos : null;
 
   if (!Number.isSafeInteger(facilityId) || facilityId < 1) {
     errors.facility_id = 'Vui lòng chọn cơ sở quản lý hợp lệ.';
@@ -35,6 +38,12 @@ function validateCreateBody(body = {}) {
   if (linkEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(linkEmail)) {
     errors.link_email = 'Định dạng email tài khoản liên kết không hợp lệ.';
   }
+  if (positionCode === null) {
+    errors.position_code = 'Vị trí phân quyền không hợp lệ.';
+  }
+  if (positionCode === 'FACILITY_MANAGER' && !linkEmail) {
+    errors.link_email = 'Bổ nhiệm Quản lý cơ sở yêu cầu nhập Email tài khoản đang hoạt động để cấp quyền.';
+  }
 
   return {
     isValid: Object.keys(errors).length === 0,
@@ -44,7 +53,8 @@ function validateCreateBody(body = {}) {
       employeeCode,
       fullName,
       phone: phone || null,
-      linkEmail
+      linkEmail,
+      positionCode: positionCode || ''
     }
   };
 }
@@ -74,7 +84,8 @@ async function createForm(req, res) {
       employee_code: '',
       full_name: '',
       phone: '',
-      link_email: ''
+      link_email: '',
+      position_code: ''
     }
   });
 }
@@ -96,7 +107,14 @@ async function store(req, res) {
       actor: req.user,
       ...values
     });
-    req.setFlash('success', `Đã thêm hồ sơ nhân viên ${values.employeeCode}.`);
+    const posLabelMap = {
+      RECEPTIONIST: 'Nhân viên Lễ tân',
+      TECHNICAL: 'Nhân viên Kỹ thuật',
+      CLEANING: 'Nhân viên Vệ sinh',
+      FACILITY_MANAGER: 'Quản lý cơ sở'
+    };
+    const posText = values.positionCode ? ` và phân quyền ${posLabelMap[values.positionCode] || values.positionCode}` : '';
+    req.setFlash('success', `Đã thêm hồ sơ nhân viên ${values.employeeCode}${posText}.`);
     return res.redirect(303, '/quan-ly/nhan-vien');
   } catch (error) {
     if (error.status === 409 || error.status === 422) {
