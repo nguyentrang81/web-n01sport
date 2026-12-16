@@ -12,10 +12,50 @@ async function ensureFiveClubFacilities() {
     const [[st]] = await pool.execute(`SELECT id FROM facilities WHERE code = 'DN_SONTRA' LIMIT 1`);
     if (!owner || !hc || !tk || !st) return;
 
-    // 1. Align the 3 existing facilities to 1-club = 1-facility naming
-    await pool.execute(`UPDATE facilities SET name = 'Sân Cầu Lông Sông Hàn Pro' WHERE code = 'DN_HAICHAU' AND name <> 'Sân Cầu Lông Sông Hàn Pro'`);
-    await pool.execute(`UPDATE facilities SET name = 'Apex Pickleball Đà Nẵng' WHERE code = 'DN_THANHKHE' AND name <> 'Apex Pickleball Đà Nẵng'`);
-    await pool.execute(`UPDATE facilities SET name = 'Mỹ Khê Tennis Club' WHERE code = 'DN_SONTRA' AND name <> 'Mỹ Khê Tennis Club'`);
+    // 1. Align the 5 facilities to 1-club = 1-facility naming & new Da Nang ward-level addresses (2-tier admin)
+    await pool.execute(
+      `UPDATE facilities
+       SET name = 'Sân Cầu Lông Sông Hàn Pro',
+           address = '128 Đường 2 Tháng 9, Phường Hòa Cường, TP. Đà Nẵng',
+           district_label = 'Phường Hòa Cường',
+           ward_name = 'Phường Hòa Cường',
+           area_code = 'HOA_CUONG'
+       WHERE code = 'DN_HAICHAU'`
+    );
+    await pool.execute(
+      `UPDATE facilities
+       SET name = 'Apex Pickleball Đà Nẵng',
+           address = '45 Điện Biên Phủ, Phường Thanh Khê, TP. Đà Nẵng',
+           district_label = 'Phường Thanh Khê',
+           ward_name = 'Phường Thanh Khê',
+           area_code = 'THANH_KHE'
+       WHERE code = 'DN_THANHKHE'`
+    );
+    await pool.execute(
+      `UPDATE facilities
+       SET name = 'Mỹ Khê Tennis Club',
+           address = '86 Phạm Văn Đồng, Phường An Hải, TP. Đà Nẵng',
+           district_label = 'Phường An Hải',
+           ward_name = 'Phường An Hải',
+           area_code = 'AN_HAI'
+       WHERE code = 'DN_SONTRA'`
+    );
+    await pool.execute(
+      `UPDATE facilities
+       SET address = '128 Đường 2 Tháng 9, Phường Hòa Cường, TP. Đà Nẵng',
+           district_label = 'Phường Hòa Cường',
+           ward_name = 'Phường Hòa Cường',
+           area_code = 'HOA_CUONG'
+       WHERE code = 'DN_HAICHAU_PK'`
+    );
+    await pool.execute(
+      `UPDATE facilities
+       SET address = '45 Điện Biên Phủ, Phường Thanh Khê, TP. Đà Nẵng',
+           district_label = 'Phường Thanh Khê',
+           ward_name = 'Phường Thanh Khê',
+           area_code = 'THANH_KHE'
+       WHERE code = 'DN_THANHKHE_BD'`
+    );
 
     // 2. Ensure the 2 separated clubs exist as independent facilities
     let [[hcPk]] = await pool.execute(`SELECT id FROM facilities WHERE code = 'DN_HAICHAU_PK' LIMIT 1`);
