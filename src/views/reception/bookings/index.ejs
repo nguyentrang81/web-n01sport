@@ -17,7 +17,7 @@
   <article class="card tv2-stack">
     <h2><a href="/le-tan/lich-dat/<%= b.id %>"><%= b.code %></a></h2>
     <p><%= b.customer_name %> · <%= b.court_name %> · <%= b.facility_name %></p>
-    <p><%= formatDateTime(b.start_at) %> — <%= formatDateTime(b.end_at) %></p>
+    <p><strong>Giờ chơi:</strong> <%= formatDateTime(b.start_at) %> — <%= formatDateTime(b.end_at) %><% if (b.created_at) { %> · <strong>Thời gian đặt:</strong> <%= formatDateTime(b.created_at) %><% } %></p>
     <p>Trạng thái: <%= bookingLabels[b.status] %> · Tiền trọn khung: <%= money(b.amount_due) %></p>
     <% if(b.operations_note){ %>
       <div style="background:var(--green-50);border:1px solid var(--green-200);border-radius:10px;padding:0.6rem 0.85rem;font-size:0.9rem;color:var(--green-900);">

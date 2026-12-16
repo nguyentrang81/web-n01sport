@@ -15,6 +15,7 @@
         <dt>Số điện thoại</dt><dd><%= current.booker_phone || (currentUser && currentUser.phone) || 'Chưa cập nhật' %></dd>
         <dt>Sân đã chọn</dt><dd><strong><%= current.court_name %></strong><% if (current.court_code) { %> <span class="badge badge-green" style="margin-left:0.35rem;"><%= current.court_code %></span><% } %></dd>
         <dt>Giờ chơi</dt><dd><%= formatDateTime(current.start_at) %> – <%= formatDateTime(current.end_at) %></dd>
+        <% if (current.created_at) { %><dt>Thời gian đặt</dt><dd><%= formatDateTime(current.created_at) %></dd><% } %>
         <dt>Tiền sân</dt><dd><%= money(current.court_fee) %></dd>
         <dt>Giảm giá</dt><dd><%= money(current.discount_amount) %></dd>
         <dt>Tiền phải trả</dt><dd><strong><%= money(current.amount_due) %></strong></dd>
