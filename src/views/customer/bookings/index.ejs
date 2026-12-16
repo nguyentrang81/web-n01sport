@@ -52,7 +52,7 @@
         <table class="data-table" id="alobo-bookings-table">
           <thead>
             <tr>
-              <th>Sân</th>
+              <th>Tên sân</th>
               <th>Giờ bắt đầu</th>
               <th>Số tiền</th>
               <th>Trạng thái</th>
@@ -63,7 +63,7 @@
           <tbody>
             <% bookings.forEach(item => { %>
               <tr data-status-group="<%= statusGroup(item.status) %>">
-                <td><strong><%= item.court_name %></strong></td>
+                <td><strong><%= item.club_name || item.court_name %></strong></td>
                 <td><%= formatDateTime(item.start_at) %></td>
                 <td><strong><%= money(item.amount_due) %></strong></td>
                 <td>
