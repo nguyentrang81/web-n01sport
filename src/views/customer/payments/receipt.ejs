@@ -11,6 +11,9 @@
         <dt>Giảm giá</dt><dd><%= money(current.discount_amount) %></dd>
         <dt>Đã thu</dt><dd><strong><%= money(captured.reduce((sum, item) => sum + Number(item.amount), 0)) %></strong></dd>
         <dt>Đã hoàn</dt><dd><%= money(refunds.filter(item => item.status === 'SUCCEEDED' && item.payment_status === 'SUCCEEDED').reduce((sum, item) => sum + Number(item.amount), 0)) %></dd>
+        <% if (current.operations_note) { %>
+          <dt>Ghi chú</dt><dd><%= current.operations_note %></dd>
+        <% } %>
       </dl>
       <% captured.forEach(item => { %><p><%= item.provider_ref %> · <%= formatDateTime(item.received_at) %></p><% }); %>
     </section>

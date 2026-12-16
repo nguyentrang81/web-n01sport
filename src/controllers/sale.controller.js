@@ -18,13 +18,17 @@ async function products(req, res) {
 
 async function createForm(req, res) {
   const requestedFacilityId = req.query.facilityId ? id(req.query.facilityId) : null;
-  const [{ facilities, products }, customers] = await Promise.all([
+  const [{ facilities, products, orders }, customers] = await Promise.all([
     saleModel.listProductsAndOrders(req.user.id, { facilityId: requestedFacilityId }),
     saleModel.listCustomers()
   ]);
 
   const activeFacilityId = requestedFacilityId || (facilities[0] ? Number(facilities[0].id) : '');
   const scopedProducts = products.filter((p) => Number(p.facility_id) === Number(activeFacilityId));
+  const paidOrders = (orders || []).filter(
+    (o) => Number(o.facility_id) === Number(activeFacilityId) && o.status === 'PAID'
+  );
+  const salesRevenue = paidOrders.reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
 
   return res.render('reception/sales/form', {
     pageTitle: 'Tạo đơn bán hàng - N01SPORT',
@@ -32,6 +36,8 @@ async function createForm(req, res) {
     activeFacilityId,
     products: scopedProducts,
     customers,
+    salesRevenue,
+    paidOrderCount: paidOrders.length,
     errors: {}
   });
 }

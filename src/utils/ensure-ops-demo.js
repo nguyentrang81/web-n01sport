@@ -81,6 +81,54 @@ async function ensureFiveClubFacilities() {
       }
       logger.info('Migrated 5 Da Nang clubs into 5 independent facilities (1 club = 1 facility)');
     }
+
+    // 4. Copy F&B inventory to newly separated clubs if empty, and assign staff@n01sport.vn to DN_HAICHAU_PK too so cashier can sell across 2 venues
+    for (const targetId of [hcPk.id, tkBd.id]) {
+      const [[invCount]] = await pool.execute('SELECT COUNT(*) AS cnt FROM facility_inventory WHERE facility_id = ?', [targetId]);
+      if (Number(invCount?.cnt || 0) === 0) {
+        await pool.execute(
+          `INSERT INTO facility_inventory (facility_id, product_id, unit_price, on_hand, is_active)
+           SELECT ?, product_id, unit_price, on_hand, is_active
+           FROM facility_inventory WHERE facility_id = ?`,
+          [targetId, hc.id]
+        ).catch(() => {});
+      }
+    }
+
+    const [[staffUser]] = await pool.execute(`SELECT id FROM users WHERE email = 'staff@n01sport.vn' LIMIT 1`);
+    const [[mgrUser]] = await pool.execute(`SELECT id FROM users WHERE email = 'manager@n01sport.vn' LIMIT 1`);
+    const [[admUser]] = await pool.execute(`SELECT id FROM users WHERE email = 'admin@n01sport.vn' LIMIT 1`);
+    const [[staffRole]] = await pool.execute(`SELECT id FROM roles WHERE code = 'STAFF' LIMIT 1`);
+    if (staffUser && mgrUser && admUser && staffRole) {
+      const [[staffEmp]] = await pool.execute('SELECT id FROM employees WHERE user_id = ? LIMIT 1', [staffUser.id]);
+      if (staffEmp) {
+        let [[pkAssign]] = await pool.execute(
+          `SELECT id FROM facility_staff_assignments
+           WHERE facility_id = ? AND employee_id = ? AND position_code = 'RECEPTIONIST' AND ends_at IS NULL LIMIT 1`,
+          [hcPk.id, staffEmp.id]
+        );
+        if (!pkAssign) {
+          const [res] = await pool.execute(
+            `INSERT INTO facility_staff_assignments (facility_id, employee_id, assigned_by, position_code, starts_at)
+             VALUES (?, ?, ?, 'RECEPTIONIST', DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 7 DAY))`,
+            [hcPk.id, staffEmp.id, mgrUser.id]
+          );
+          pkAssign = { id: res.insertId };
+        }
+        const [[pkGrant]] = await pool.execute(
+          `SELECT id FROM user_role_grants
+           WHERE user_id = ? AND role_id = ? AND facility_id = ? AND revoked_at IS NULL LIMIT 1`,
+          [staffUser.id, staffRole.id, hcPk.id]
+        );
+        if (!pkGrant) {
+          await pool.execute(
+            `INSERT INTO user_role_grants (user_id, role_id, facility_id, staff_assignment_id, granted_by, granted_at, reason)
+             VALUES (?, ?, ?, ?, ?, DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 1 DAY), 'Phân công quầy lễ tân kiêm Hàn River Pickleball Club')`,
+            [staffUser.id, staffRole.id, hcPk.id, pkAssign.id, admUser.id]
+          );
+        }
+      }
+    }
   } catch (err) {
     logger.warn('Could not split 5 club facilities:', err.message);
   }

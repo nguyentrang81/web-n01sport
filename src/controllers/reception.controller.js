@@ -17,16 +17,28 @@ async function show(req,res){
   return res.render('reception/bookings/index',{pageTitle:'Booking '+b.code,rows:[b],facilities:await reception.facilities(req.user.id),code:b.code,customer:'',day:today()});
 }
 async function action(req,res){
+  const bookingId=id(req.params.id);
   const reason=typeof req.body.reason==='string'?req.body.reason.trim():'';
   if(!reason||reason.length>1000)throw httpError(422,'Nhập lý do từ 1 đến 1.000 ký tự.');
   const actions={'check-in':'CHECKED_IN','vang':'NO_SHOW','hoan-tat':'COMPLETED','dung-som':'stop'};
   if(!Object.hasOwn(actions,req.params.action))throw httpError(404,'Thao tác không tồn tại.');
-  await reception.change(req.user.id,id(req.params.id),actions[req.params.action],reason);
+  try{
+    await reception.change(req.user.id,bookingId,actions[req.params.action],reason);
+  }catch(err){
+    if(err&&err.status===409){
+      const hint=req.params.action==='check-in'
+        ?'Chưa tới hoặc đã quá khung giờ nhận sân (chỉ được xác nhận nhận sân trong vòng 15 phút trước và sau giờ bắt đầu chơi).'
+        :err.message;
+      req.setFlash('error',hint);
+      return res.redirect(303,'/le-tan/lich-dat/'+bookingId);
+    }
+    throw err;
+  }
   const flashMessages={
     'dung-som':'Đã ghi nhận dừng sớm. Tiền trọn khung và lượt mã được giữ nguyên.',
     'vang':'Đã ghi nhận khách vắng (NO_SHOW).'
   };
   req.setFlash('success',flashMessages[req.params.action]||'Đã cập nhật booking.');
-  return res.redirect(303,'/le-tan/lich-dat/'+id(req.params.id));
+  return res.redirect(303,'/le-tan/lich-dat/'+bookingId);
 }
 module.exports={list,show,action};

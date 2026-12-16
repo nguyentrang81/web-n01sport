@@ -1,6 +1,8 @@
 const bookingModel = require('../models/booking.model');
 const paymentModel = require('../models/payment.model');
 const refundModel = require('../models/refund.model');
+const notificationModel = require('../models/notification.model');
+const pool = require('../config/database');
 const booking = require('../services/booking.service');
 const availability = require('../services/availability.service');
 const mock = require('../integrations/payments/sandbox.adapter');
@@ -103,7 +105,33 @@ async function saveOwnNote(req, res) {
   }
   const saved = await bookingModel.saveOwnNote(req.user.id, bookingId, note || null);
   if (!saved) throw httpError(404, 'Không tìm thấy lịch đặt.');
-  req.setFlash('success', 'Đã lưu ghi chú cho lịch đặt.');
+  if (note) {
+    try {
+      const current = await bookingModel.findOwn(req.user.id, bookingId);
+      if (current && current.facility_id) {
+        const [staffRows] = await pool.execute(
+          `SELECT DISTINCT e.user_id
+           FROM facility_staff_assignments a
+           JOIN employees e ON e.id = a.employee_id
+           WHERE a.facility_id = ? AND a.position_code = 'RECEPTIONIST'
+             AND a.starts_at <= UTC_TIMESTAMP(6) AND (a.ends_at IS NULL OR a.ends_at > UTC_TIMESTAMP(6))
+             AND e.status = 'ACTIVE'`,
+          [current.facility_id]
+        );
+        await Promise.all(staffRows.map((row) => notificationModel.createSafe({
+          userId: row.user_id,
+          bookingId: current.id,
+          facilityId: current.facility_id,
+          kind: 'BOOKING_CUSTOMER_NOTE',
+          title: `Ghi chú mới từ khách — ${current.code}`,
+          body: `${req.user.full_name || 'Khách hàng'} (${current.court_name}): "${note}"`
+        })));
+      }
+    } catch (_) {
+      // Non-blocking notification to reception
+    }
+  }
+  req.setFlash('success', 'Đã lưu ghi chú cho lịch đặt và chuyển tới lễ tân.');
   return res.redirect(303, '/tai-khoan/lich-dat/' + bookingId);
 }
 
