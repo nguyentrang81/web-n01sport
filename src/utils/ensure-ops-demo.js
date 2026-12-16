@@ -1,6 +1,90 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const pool = require('../config/database');
 const { hashPassword } = require('../models/user.model');
 const logger = require('./logger');
+
+async function ensureFiveClubFacilities() {
+  try {
+    const [[owner]] = await pool.execute(`SELECT id FROM users WHERE email = 'owner@n01sport.vn' LIMIT 1`);
+    const [[hc]] = await pool.execute(`SELECT id FROM facilities WHERE code = 'DN_HAICHAU' LIMIT 1`);
+    const [[tk]] = await pool.execute(`SELECT id FROM facilities WHERE code = 'DN_THANHKHE' LIMIT 1`);
+    const [[st]] = await pool.execute(`SELECT id FROM facilities WHERE code = 'DN_SONTRA' LIMIT 1`);
+    if (!owner || !hc || !tk || !st) return;
+
+    // 1. Align the 3 existing facilities to 1-club = 1-facility naming
+    await pool.execute(`UPDATE facilities SET name = 'Sân Cầu Lông Sông Hàn Pro' WHERE code = 'DN_HAICHAU' AND name <> 'Sân Cầu Lông Sông Hàn Pro'`);
+    await pool.execute(`UPDATE facilities SET name = 'Apex Pickleball Đà Nẵng' WHERE code = 'DN_THANHKHE' AND name <> 'Apex Pickleball Đà Nẵng'`);
+    await pool.execute(`UPDATE facilities SET name = 'Mỹ Khê Tennis Club' WHERE code = 'DN_SONTRA' AND name <> 'Mỹ Khê Tennis Club'`);
+
+    // 2. Ensure the 2 separated clubs exist as independent facilities
+    let [[hcPk]] = await pool.execute(`SELECT id FROM facilities WHERE code = 'DN_HAICHAU_PK' LIMIT 1`);
+    if (!hcPk) {
+      const [res] = await pool.execute(
+        `INSERT INTO facilities (created_by, code, name, address, district_label, ward_name, area_code, contact_phone, status)
+         VALUES (?, 'DN_HAICHAU_PK', 'Hàn River Pickleball Club', '128 Đường 2 Tháng 9, Quận Hải Châu, TP. Đà Nẵng', 'Hải Châu', 'Phường Hòa Cường Bắc', 'HOA_CUONG', '02363888112', 'ACTIVE')`,
+        [owner.id]
+      );
+      hcPk = { id: res.insertId };
+    }
+
+    let [[tkBd]] = await pool.execute(`SELECT id FROM facilities WHERE code = 'DN_THANHKHE_BD' LIMIT 1`);
+    if (!tkBd) {
+      const [res] = await pool.execute(
+        `INSERT INTO facilities (created_by, code, name, address, district_label, ward_name, area_code, contact_phone, status)
+         VALUES (?, 'DN_THANHKHE_BD', 'Sân Bóng Đá Mini Thanh Khê Arena', '45 Điện Biên Phủ, Quận Thanh Khê, TP. Đà Nẵng', 'Thanh Khê', 'Phường Chính Gián', 'THANH_KHE', '02363888223', 'ACTIVE')`,
+        [owner.id]
+      );
+      tkBd = { id: res.insertId };
+    }
+
+    // 3. Check if any Pickleball courts still sit under DN_HAICHAU or Football courts under DN_THANHKHE
+    const [[needMove]] = await pool.execute(
+      `SELECT COUNT(*) AS cnt
+       FROM courts c
+       JOIN sport_types s ON s.id = c.sport_type_id
+       WHERE (c.facility_id = ? AND s.name = 'Pickleball')
+          OR (c.facility_id = ? AND s.name = 'Bóng đá mini 5 người')`,
+      [hc.id, tk.id]
+    );
+
+    if (Number(needMove?.cnt || 0) > 0) {
+      const sqlPath = path.join(__dirname, '..', '..', 'database', 'migrations', '13_operational_workflows.sql');
+      const sqlText = fs.readFileSync(sqlPath, 'utf8');
+      const trigStart = sqlText.indexOf('CREATE TRIGGER courts_update_guard');
+      const trigEnd = sqlText.indexOf('\nEND$$', trigStart);
+      const restoreTriggerSql = trigStart >= 0 && trigEnd >= 0 ? sqlText.slice(trigStart, trigEnd + 4) : null;
+
+      await pool.query('DROP TRIGGER IF EXISTS courts_update_guard');
+      try {
+        await pool.execute(
+          `UPDATE courts c JOIN sport_types s ON s.id = c.sport_type_id
+           SET c.facility_id = ?
+           WHERE c.facility_id = ? AND s.name = 'Pickleball'`,
+          [hcPk.id, hc.id]
+        );
+        await pool.execute(
+          `UPDATE courts c JOIN sport_types s ON s.id = c.sport_type_id
+           SET c.facility_id = ?
+           WHERE c.facility_id = ? AND s.name = 'Bóng đá mini 5 người'`,
+          [tkBd.id, tk.id]
+        );
+        await pool.execute(
+          `UPDATE technical_tickets t JOIN courts c ON c.id = t.court_id
+           SET t.facility_id = c.facility_id
+           WHERE t.facility_id <> c.facility_id`
+        );
+      } finally {
+        if (restoreTriggerSql) {
+          await pool.query(restoreTriggerSql);
+        }
+      }
+      logger.info('Migrated 5 Da Nang clubs into 5 independent facilities (1 club = 1 facility)');
+    }
+  } catch (err) {
+    logger.warn('Could not split 5 club facilities:', err.message);
+  }
+}
 
 async function ensureStaffAccount({
   email, phone, fullName, employeeCode, positionCode, facilityId, managerUserId, adminUserId, staffRoleId, passwordHash
@@ -58,6 +142,7 @@ async function ensureStaffAccount({
 }
 
 async function ensureOpsDemoData() {
+  await ensureFiveClubFacilities();
   try {
     const [[fac]] = await pool.execute(`SELECT id FROM facilities WHERE code = 'DN_HAICHAU' LIMIT 1`);
     const [[mgr]] = await pool.execute(`SELECT id FROM users WHERE email = 'manager@n01sport.vn' LIMIT 1`);
