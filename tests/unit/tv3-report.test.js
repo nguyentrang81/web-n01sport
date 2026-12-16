@@ -78,7 +78,7 @@ test('revenue view renders separated court/service columns and daily/monthly tim
     periodSeries: [{ period: '2026-12', courtNet: 110000, serviceNet: 45000, collected: 175000, refunded: 20000, net: 155000 }],
     basis: 'Giờ VN'
   });
-  assert.ok(html.includes('Doanh thu sân ròng'));
+  assert.ok(html.includes('Doanh thu sân'));
   assert.ok(html.includes('Doanh thu dịch vụ'));
   assert.ok(html.includes('Biểu đồ doanh thu'));
   assert.ok(html.includes('name="serviceType"'));

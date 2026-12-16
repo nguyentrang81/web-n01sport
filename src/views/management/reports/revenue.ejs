@@ -54,10 +54,10 @@
     </div>
     <div><button class="btn btn-primary">Xem báo cáo</button></div>
   </form>
-  <p style="font-size:0.88rem;color:var(--slate-600);"><%= basis %>. Thu ròng = đã thu hợp lệ − đã hoàn thành công. Tiền cọc và hoàn đang chờ xử lý không tính giảm trừ trực tiếp.</p>
+  <p style="font-size:0.88rem;color:var(--slate-600);"><%= basis %>. Tổng thu = đã thu hợp lệ − đã hoàn thành công. Tiền cọc và hoàn đang chờ xử lý không tính giảm trừ trực tiếp.</p>
   <div class="stats-grid" style="margin-bottom:0;">
     <div class="stat-card">
-      <span class="stat-label">Doanh thu sân ròng</span>
+      <span class="stat-label">Doanh thu sân</span>
       <span class="stat-value"><%= money(courtNetTotal) %></span>
       <span style="font-size:0.82rem;color:var(--slate-500);">Đã thu <%= money(totals.courtCollected ?? totals.collected) %> · Hoàn <%= money(totals.courtRefunded ?? totals.refunded) %></span>
     </div>
@@ -67,7 +67,7 @@
       <span style="font-size:0.82rem;color:var(--slate-500);">Bán hàng: <%= money(totals.saleNet ?? 0) %></span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Tổng thu ròng toàn kỳ</span>
+      <span class="stat-label">Tổng thu toàn kỳ</span>
       <span class="stat-value"><%= money(totals.net) %></span>
       <span style="font-size:0.82rem;color:var(--slate-500);">Đã thu: <%= money(totals.collected) %> · Đã hoàn: <%= money(totals.refunded) %></span>
     </div>
@@ -127,14 +127,14 @@
   </div>
   <div class="card">
     <div class="card-header"><h2 class="card-title">Chi tiết theo cơ sở</h2></div>
-    <div class="table-wrap"><table class="data-table"><thead><tr><th>Cơ sở</th><th>Doanh thu sân</th><th>Doanh thu dịch vụ</th><th>Đã thu</th><th>Đã hoàn</th><th>Thu ròng</th><th>Đang chờ hoàn</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Cơ sở</th><th>Doanh thu sân</th><th>Doanh thu dịch vụ</th><th>Đã thu</th><th>Đã hoàn</th><th>Tổng thu</th><th>Đang chờ hoàn</th></tr></thead><tbody>
       <% rows.forEach(r=>{ %><tr><td><strong><%= r.name %></strong></td><td><%= money(r.courtNet ?? r.net) %></td><td><%= money(r.serviceNet ?? 0) %></td><td><%= money(r.collected) %></td><td><%= money(r.refunded) %></td><td><strong><%= money(r.net) %></strong></td><td><%= money(r.pending) %></td></tr><% }); %>
       <% if (!rows.length) { %><tr><td colspan="7" style="text-align:center;color:var(--slate-500);">Chưa có dữ liệu doanh thu theo cơ sở trong kỳ.</td></tr><% } %>
     </tbody></table></div>
   </div>
   <div class="card">
     <div class="card-header"><h2 class="card-title">Doanh thu theo <%= activeGroupBy === 'month' ? 'tháng' : 'ngày' %></h2></div>
-    <div class="table-wrap"><table class="data-table"><thead><tr><th><%= activeGroupBy === 'month' ? 'Tháng' : 'Ngày' %></th><th>Doanh thu sân</th><th>Doanh thu dịch vụ</th><th>Đã thu</th><th>Đã hoàn</th><th>Tổng thu ròng</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th><%= activeGroupBy === 'month' ? 'Tháng' : 'Ngày' %></th><th>Doanh thu sân</th><th>Doanh thu dịch vụ</th><th>Đã thu</th><th>Đã hoàn</th><th>Tổng thu</th></tr></thead><tbody>
       <% timeline.forEach(item=>{ %><tr><td><strong><%= item.period %></strong></td><td><%= money(item.courtNet) %></td><td><%= money(item.serviceNet) %></td><td><%= money(item.collected) %></td><td><%= money(item.refunded) %></td><td><strong><%= money(item.net) %></strong></td></tr><% }); %>
       <% if (!timeline.length) { %><tr><td colspan="6" style="text-align:center;color:var(--slate-500);">Chưa có phát sinh thu/hoàn trong khoảng thời gian đã chọn.</td></tr><% } %>
     </tbody></table></div>
