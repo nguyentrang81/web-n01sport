@@ -3,19 +3,67 @@
 <main class="main-content">
   <div class="container tv2-stack">
     <%- include('../../partials/flash') %>
-    <h1 class="section-title">Phường của cơ sở</h1>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Chủ hệ thống · Quản lý cơ sở</span>
+        <h1 class="section-title">Cụm cơ sở &amp; Địa bàn</h1>
+        <p class="section-subtitle">Thêm cụm cơ sở thể thao mới và quản lý phân bổ khu vực/phường của từng cơ sở</p>
+      </div>
+      <a class="btn btn-outline btn-sm" href="/quan-ly/san">Quản lý sân</a>
+    </div>
+
+    <!-- Form Thêm cụm cơ sở mới -->
+    <section class="card tv2-stack">
+      <h2 style="font-size:1.05rem;font-weight:800;margin:0;">+ Thêm cụm cơ sở thể thao mới</h2>
+      <form action="/chu-he-thong/dia-ban-co-so" method="post" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0.75rem;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="form-label" style="margin:0;">Mã cơ sở *
+          <input class="form-control" name="code" placeholder="VD: DN_LIENCHIEU" maxlength="32" required>
+        </label>
+        <label class="form-label" style="margin:0;">Tên cụm cơ sở *
+          <input class="form-control" name="name" placeholder="VD: Tổ hợp Thể thao N01 Liên Chiểu" maxlength="150" required>
+        </label>
+        <label class="form-label" style="margin:0;">Khu vực / Phường *
+          <select class="form-control" name="area_code" required>
+            <option value="">Chọn khu vực / phường</option>
+            <% options.forEach(area => { %>
+              <option value="<%= area.code %>"><%= area.name %></option>
+            <% }); %>
+          </select>
+        </label>
+        <label class="form-label" style="margin:0;">Quận / Nhãn khu vực
+          <input class="form-control" name="district_label" placeholder="VD: Liên Chiểu" maxlength="80">
+        </label>
+        <label class="form-label" style="margin:0;grid-column:1 / -1;">Địa chỉ cụ thể *
+          <input class="form-control" name="address" placeholder="VD: 120 Nguyễn Lương Bằng, Quận Liên Chiểu, TP. Đà Nẵng" maxlength="255" required>
+        </label>
+        <label class="form-label" style="margin:0;">Số điện thoại liên hệ
+          <input class="form-control" name="contact_phone" placeholder="VD: 02363888999" maxlength="20">
+        </label>
+        <div style="display:flex;align-items:flex-end;">
+          <button class="btn btn-primary" type="submit" style="width:100%;">+ Tạo cụm cơ sở mới</button>
+        </div>
+      </form>
+    </section>
+
+    <h2 style="font-size:1.05rem;font-weight:800;margin:0.25rem 0 0;">Danh sách cơ sở hiện có (<%= facilities.length %>)</h2>
     <% if (!facilities.length) { %><p>Chưa có cơ sở để gán phường.</p><% } %>
     <% facilities.forEach(item => { %>
       <form class="card tv2-inline" action="/chu-he-thong/dia-ban-co-so/<%= item.id %>" method="post">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <div><strong><%= item.name %></strong><p><%= item.address %></p></div>
+        <div>
+          <strong><%= item.name %></strong>
+          <% if (item.code) { %> <code style="margin-left:0.35rem;"><%= item.code %></code><% } %>
+          <p style="margin:0.2rem 0 0;color:var(--slate-500);font-size:0.88rem;"><%= item.address %></p>
+        </div>
         <label>Phường
           <select class="form-control" name="area_code" required>
             <option value="">Chọn phường</option>
             <% options.forEach(area => { %><option value="<%= area.code %>" <%= area.code === item.area_code ? 'selected' : '' %>><%= area.name %></option><% }); %>
           </select>
         </label>
-        <button class="btn btn-primary">Lưu phường</button>
+        <button class="btn btn-outline">Lưu phường</button>
       </form>
     <% }); %>
   </div>

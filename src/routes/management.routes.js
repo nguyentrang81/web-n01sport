@@ -27,8 +27,8 @@ router.get('/quan-ly', ...requireManagementAccess, courtController.dashboard);
 // Phân hệ 02: Quản lý sân thể thao (TV1)
 // Lưu ý: /quan-ly/san/them đặt trước /quan-ly/san/:id
 router.get('/quan-ly/san', ...requireManagementAccess, courtController.index);
-router.get('/quan-ly/san/them', ...managerOnly, courtController.createForm);
-router.post('/quan-ly/san', ...managerOnly, courtController.store);
+router.get('/quan-ly/san/them', ...requireManagementAccess, courtController.createForm);
+router.post('/quan-ly/san', ...requireManagementAccess, courtController.store);
 
 router.get('/quan-ly/san/:id/sua', ...managerOnly, courtController.editForm);
 router.post('/quan-ly/san/:id', ...managerOnly, courtController.update);

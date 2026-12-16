@@ -18,6 +18,7 @@ router.get('/chu-he-thong/bang-gia/them', ...requireOwnerAccess, pricingControll
 router.post('/chu-he-thong/bang-gia', ...requireOwnerAccess, pricingController.store);
 
 router.get('/chu-he-thong/dia-ban-co-so', ...requireOwnerAccess, facility.areas);
+router.post('/chu-he-thong/dia-ban-co-so', ...requireOwnerAccess, facility.create);
 router.post('/chu-he-thong/dia-ban-co-so/:id', ...requireOwnerAccess, facility.assignArea);
 router.get('/chu-he-thong/hoan-tien', ...requireOwnerAccess, refunds.list);
 router.get('/chu-he-thong/khuyen-mai', ...requireOwnerAccess, promotions.list);

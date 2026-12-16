@@ -122,6 +122,25 @@
             </div>
           </div>
 
+          <% if (!isEdit) { %>
+            <div class="form-group">
+              <label class="form-label" for="sub_court_count">Số lượng sân con cần tạo (1–12)</label>
+              <input
+                type="number"
+                id="sub_court_count"
+                name="sub_court_count"
+                min="1"
+                max="12"
+                class="form-control <%= errors && errors.sub_court_count ? 'is-invalid' : '' %>"
+                value="<%= formData.sub_court_count || 1 %>"
+              />
+              <div class="form-hint">Để <strong>1</strong> nếu tạo 1 sân lẻ; nhập <strong>2–12</strong> để tự động sinh hàng loạt sân con (VD: 01, 02, 03, 04) cùng tiện ích và giờ mở cửa.</div>
+              <% if (errors && errors.sub_court_count) { %>
+                <div class="field-error"><%= errors.sub_court_count %></div>
+              <% } %>
+            </div>
+          <% } %>
+
           <div class="form-group">
             <label class="form-label" for="description">Mô tả thông số &amp; mặt sân</label>
             <textarea

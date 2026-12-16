@@ -91,12 +91,40 @@ async function index(req, res, next) {
   }
 }
 
+function buildSubCourtIdentity(baseCode, baseName, index, total) {
+  if (total <= 1) return { code: baseCode, name: baseName };
+  const codeMatch = /^(.*?)(\d+)$/.exec(baseCode);
+  let code;
+  if (codeMatch) {
+    const num = Number(codeMatch[2]) + index;
+    code = `${codeMatch[1]}${String(num).padStart(codeMatch[2].length, '0')}`;
+  } else {
+    code = `${baseCode}_${String(index + 1).padStart(2, '0')}`;
+  }
+
+  const nameMatch = /^(.*?)(\d+)$/.exec(baseName);
+  let name;
+  if (nameMatch) {
+    const num = Number(nameMatch[2]) + index;
+    name = `${nameMatch[1]}${String(num).padStart(nameMatch[2].length, '0')}`;
+  } else {
+    name = `${baseName} ${String(index + 1).padStart(2, '0')}`;
+  }
+  return { code, name };
+}
+
 // M-2.1.2: GET /quan-ly/san/them
 async function createForm(req, res, next) {
   try {
     const facilities = await facilityModel.listAccessibleFacilities(req.user);
     const sportTypes = await courtModel.listSportTypes();
     const amenities = await courtModel.listAmenities();
+    const preFacilityId = req.query.facilityId && facilities.some((f) => String(f.id) === String(req.query.facilityId))
+      ? String(req.query.facilityId)
+      : (facilities[0]?.id || '');
+    const preSportId = req.query.sportTypeId && sportTypes.some((s) => String(s.id) === String(req.query.sportTypeId))
+      ? String(req.query.sportTypeId)
+      : (sportTypes[0]?.id || '');
 
     return res.render('management/courts/form', {
       pageTitle: 'Thêm sân thể thao mới - N01SPORT',
@@ -107,10 +135,11 @@ async function createForm(req, res, next) {
       amenities,
       errors: {},
       formData: {
-        facility_id: facilities[0]?.id || '',
-        sport_type_id: sportTypes[0]?.id || '',
-        code: '',
-        name: '',
+        facility_id: preFacilityId,
+        sport_type_id: preSportId,
+        code: typeof req.query.code === 'string' ? req.query.code : '',
+        name: typeof req.query.name === 'string' ? req.query.name : '',
+        sub_court_count: 1,
         description: '',
         amenity_ids: amenities.map((a) => Number(a.id))
       }
@@ -128,14 +157,25 @@ async function store(req, res, next) {
     const amenities = await courtModel.listAmenities();
     const validation = validateCourtInput(req.body, { isCreate: true });
 
+    const rawSubCount = req.body.sub_court_count !== undefined && req.body.sub_court_count !== ''
+      ? Number(req.body.sub_court_count)
+      : 1;
+    const subCourtCount = Number.isInteger(rawSubCount) && rawSubCount >= 1 && rawSubCount <= 12 ? rawSubCount : null;
+
     const formData = {
       facility_id: req.body.facility_id || '',
       sport_type_id: req.body.sport_type_id || '',
       code: req.body.code || '',
       name: req.body.name || '',
+      sub_court_count: req.body.sub_court_count || 1,
       description: req.body.description || '',
       amenity_ids: validation.values.amenityIds
     };
+
+    if (!subCourtCount) {
+      validation.isValid = false;
+      validation.errors.sub_court_count = 'Số lượng sân con phải là số nguyên từ 1 đến 12.';
+    }
 
     if (!validation.isValid) {
       return res.status(422).render('management/courts/form', {
@@ -172,16 +212,21 @@ async function store(req, res, next) {
       });
     }
 
+    const createdNames = [];
     try {
-      await courtModel.createCourt({
-        actorId: req.user.id,
-        facilityId: validation.values.facilityId,
-        sportTypeId: validation.values.sportTypeId,
-        code: validation.values.code,
-        name: validation.values.name,
-        description: validation.values.description,
-        amenityIds: validation.values.amenityIds
-      });
+      for (let i = 0; i < subCourtCount; i += 1) {
+        const item = buildSubCourtIdentity(validation.values.code, validation.values.name, i, subCourtCount);
+        await courtModel.createCourt({
+          actorId: req.user.id,
+          facilityId: validation.values.facilityId,
+          sportTypeId: validation.values.sportTypeId,
+          code: item.code,
+          name: item.name,
+          description: validation.values.description,
+          amenityIds: validation.values.amenityIds
+        });
+        createdNames.push(`${item.name} (${item.code})`);
+      }
     } catch (dbErr) {
       if (dbErr.field === 'code') {
         return res.status(409).render('management/courts/form', {
@@ -198,7 +243,12 @@ async function store(req, res, next) {
       throw dbErr;
     }
 
-    req.setFlash('success', `Đã thêm sân "${validation.values.name}" (${validation.values.code}) thành công!`);
+    req.setFlash(
+      'success',
+      subCourtCount > 1
+        ? `Đã thêm ${createdNames.length} sân con thành công: ${createdNames[0]} … ${createdNames[createdNames.length - 1]}!`
+        : `Đã thêm sân "${validation.values.name}" (${validation.values.code}) thành công!`
+    );
     return res.redirect(303, '/quan-ly/san');
   } catch (error) {
     return next(error);
