@@ -11,7 +11,7 @@
         <span class="badge badge-green" style="margin-bottom:0.35rem;">Nhân sự &amp; Phân công</span>
         <h1 class="section-title">Quản lý nhân viên cơ sở</h1>
         <p class="section-subtitle">
-          Tạo hồ sơ nhân viên trong phạm vi cơ sở và phân công vị trí Lễ tân (RECEPTIONIST). Không tự động tạo tài khoản hay cấp quyền hệ thống.
+          Tạo hồ sơ nhân viên trong phạm vi cơ sở và phân công vị trí (Lễ tân, Kỹ thuật, Vệ sinh). Không tự động tạo tài khoản hay cấp quyền hệ thống.
         </p>
       </div>
       <div class="tv2-inline">
@@ -69,7 +69,7 @@
               <th>Liên hệ</th>
               <th>Trạng thái</th>
               <th>Phân công hiện tại</th>
-              <th>Phân công Lễ tân tại cơ sở</th>
+              <th>Phân công tại cơ sở</th>
             </tr>
           </thead>
           <tbody>
@@ -110,9 +110,14 @@
                           <option value="<%= f.id %>"><%= f.name %></option>
                         <% }); %>
                       </select>
+                      <select name="position_code" class="form-control" style="min-width:130px;">
+                        <option value="RECEPTIONIST">Lễ tân</option>
+                        <option value="TECHNICAL">Kỹ thuật</option>
+                        <option value="CLEANING">Vệ sinh</option>
+                      </select>
                       <input type="datetime-local" name="starts_at" class="form-control" title="Bắt đầu hiệu lực (để trống = ngay bây giờ)" style="max-width:185px;" />
                       <input type="datetime-local" name="ends_at" class="form-control" title="Kết thúc hiệu lực (tùy chọn)" style="max-width:185px;" />
-                      <button type="submit" class="btn btn-outline btn-sm">Phân công Lễ tân</button>
+                      <button type="submit" class="btn btn-outline btn-sm">Phân công</button>
                     </form>
                   <% } else { %>
                     <span style="color:var(--slate-500);font-size:0.85rem;">Không khả dụng</span>

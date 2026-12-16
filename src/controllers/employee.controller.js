@@ -114,6 +114,8 @@ async function store(req, res) {
 async function assign(req, res) {
   const employeeId = id(req.params.id);
   const facilityId = id(req.body.facility_id);
+  const rawPos = String(req.body.position_code || 'RECEPTIONIST').trim().toUpperCase();
+  const positionCode = ['RECEPTIONIST', 'TECHNICAL', 'CLEANING'].includes(rawPos) ? rawPos : 'RECEPTIONIST';
   const startsRaw = String(req.body.starts_at || '').trim();
   const endsRaw = String(req.body.ends_at || '').trim();
 
@@ -138,10 +140,11 @@ async function assign(req, res) {
       actor: req.user,
       employeeId,
       facilityId,
+      positionCode,
       startsAt,
       endsAt
     });
-    req.setFlash('success', 'Đã phân công nhân viên phụ trách quầy lễ tân tại cơ sở.');
+    req.setFlash('success', 'Đã phân công nhân viên tại cơ sở thành công.');
     return res.redirect(303, '/quan-ly/nhan-vien');
   } catch (error) {
     throw conflict(error);

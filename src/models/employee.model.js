@@ -193,11 +193,16 @@ async function createEmployee({ actor, facilityId, employeeCode, fullName, phone
   }
 }
 
-async function assignReceptionist({ actor, employeeId, facilityId, startsAt, endsAt = null }) {
+async function assignReceptionist({ actor, employeeId, facilityId, positionCode = 'RECEPTIONIST', startsAt, endsAt = null }) {
   const allowed = await facilityModel.canAccessFacility(actor, facilityId);
   if (!allowed) {
     throw httpError(403, 'Bạn không có quyền phân công nhân sự tại cơ sở này.');
   }
+
+  const validPositions = ['RECEPTIONIST', 'TECHNICAL', 'CLEANING'];
+  const safePosition = validPositions.includes(String(positionCode || '').toUpperCase())
+    ? String(positionCode).toUpperCase()
+    : 'RECEPTIONIST';
 
   if (!(startsAt instanceof Date) || Number.isNaN(+startsAt)) {
     throw httpError(422, 'Thời điểm bắt đầu phân công không hợp lệ.');
@@ -226,15 +231,15 @@ async function assignReceptionist({ actor, employeeId, facilityId, startsAt, end
 
     const [assignRes] = await conn.execute(
       `INSERT INTO facility_staff_assignments (facility_id, employee_id, assigned_by, position_code, starts_at, ends_at)
-       VALUES (?, ?, ?, 'RECEPTIONIST', ?, ?)`,
-      [facilityId, employeeId, actor.id, startsAt, endsAt]
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [facilityId, employeeId, actor.id, safePosition, startsAt, endsAt]
     );
     const assignmentId = assignRes.insertId;
 
     await conn.execute(
       `INSERT INTO audit_logs (actor_id, facility_id, action, entity_type, entity_key, details)
        VALUES (?, ?, 'STAFF_RECEPTIONIST_ASSIGNED', 'facility_staff_assignments', ?, ?)`,
-      [actor.id, facilityId, String(assignmentId), JSON.stringify({ employeeId, positionCode: 'RECEPTIONIST' })]
+      [actor.id, facilityId, String(assignmentId), JSON.stringify({ employeeId, positionCode: safePosition })]
     );
 
     await conn.commit();

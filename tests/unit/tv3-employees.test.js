@@ -118,7 +118,7 @@ test('employeeModel isolates facility scope, blocks self-assignment, and never t
     });
     assert.equal(assignId, 201);
     const assignSql = executedSql.find((e) => e.sql.startsWith('INSERT INTO facility_staff_assignments'));
-    assert.ok(assignSql.sql.includes("'RECEPTIONIST'"));
+    assert.equal(assignSql.params[3], 'RECEPTIONIST');
 
     // 5. Lỗi trigger overlap (SQLSTATE 45000) được map sang HTTP 409 qua conflict()
     triggerOverlap = true;
@@ -183,7 +183,8 @@ test('management employee views render cleanly and escape user text', async () =
   });
   assert.ok(!indexHtml.includes('<script>alert(1)</script>'));
   assert.ok(indexHtml.includes('action="/quan-ly/nhan-vien/15/phan-cong"'));
-  assert.ok(indexHtml.includes('Phân công Lễ tân'));
+  assert.ok(indexHtml.includes('Phân công'));
+  assert.ok(!indexHtml.includes('Phân công Lễ tân'));
 
   const formHtml = await ejs.renderFile(path.resolve(__dirname, '../../src/views/management/employees/form.ejs'), {
     ...base,
