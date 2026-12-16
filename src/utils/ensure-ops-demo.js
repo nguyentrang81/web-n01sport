@@ -274,6 +274,7 @@ async function ensureOpsDemoData() {
     const [[mgr]] = await pool.execute(`SELECT id FROM users WHERE email = 'manager@n01sport.vn' LIMIT 1`);
     const [[adm]] = await pool.execute(`SELECT id FROM users WHERE email = 'admin@n01sport.vn' LIMIT 1`);
     const [[staffRole]] = await pool.execute(`SELECT id FROM roles WHERE code = 'STAFF' LIMIT 1`);
+    const [[ownerRole]] = await pool.execute(`SELECT id FROM roles WHERE code = 'OWNER' LIMIT 1`);
     const [[court]] = await pool.execute(
       `SELECT id FROM courts WHERE facility_id = ? AND status = 'ACTIVE' ORDER BY id ASC LIMIT 1`,
       [fac ? fac.id : 0]
@@ -281,6 +282,31 @@ async function ensureOpsDemoData() {
     if (!fac || !mgr || !adm || !staffRole || !court) return;
 
     const passwordHash = hashPassword('Password123!');
+
+    // Ensure upgraded system-wide manager (OWNER) account: quanly@n01sport.vn
+    if (ownerRole) {
+      let [[qlUser]] = await pool.execute(`SELECT id FROM users WHERE email = 'quanly@n01sport.vn' LIMIT 1`);
+      if (!qlUser) {
+        const [res] = await pool.execute(
+          `INSERT INTO users (email, phone, full_name, password_hash, status)
+           VALUES ('quanly@n01sport.vn', '0905000009', 'Quản Lý Nâng Cấp (Owner)', ?, 'ACTIVE')`,
+          [passwordHash]
+        );
+        qlUser = { id: res.insertId };
+      }
+      const [[qlGrant]] = await pool.execute(
+        `SELECT id FROM user_role_grants
+         WHERE user_id = ? AND role_id = ? AND revoked_at IS NULL LIMIT 1`,
+        [qlUser.id, ownerRole.id]
+      );
+      if (!qlGrant) {
+        await pool.execute(
+          `INSERT INTO user_role_grants (user_id, role_id, facility_id, granted_by, granted_at, reason)
+           VALUES (?, ?, NULL, ?, DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 1 DAY), 'Tài khoản Quản lý nâng cấp toàn hệ thống')`,
+          [qlUser.id, ownerRole.id, adm.id]
+        );
+      }
+    }
 
     const tech = await ensureStaffAccount({
       email: 'tech@n01sport.vn',
