@@ -248,6 +248,20 @@ async function getUserEffectiveRoles(userId) {
   return rows;
 }
 
+async function getUserStaffPositions(userId) {
+  const [rows] = await pool.execute(
+    `SELECT DISTINCT a.position_code
+     FROM employees e
+     JOIN facility_staff_assignments a ON a.employee_id = e.id
+     WHERE e.user_id = ?
+       AND e.status = 'ACTIVE'
+       AND a.starts_at <= UTC_TIMESTAMP(6)
+       AND (a.ends_at IS NULL OR a.ends_at > UTC_TIMESTAMP(6))`,
+    [userId]
+  );
+  return rows.map((r) => r.position_code);
+}
+
 async function getFullAccountProfile(userId) {
   const user = await findById(userId);
   if (!user) return null;
@@ -410,6 +424,7 @@ module.exports = {
   revokeSessionByToken,
   recordLoginEvent,
   getUserEffectiveRoles,
+  getUserStaffPositions,
   getFullAccountProfile,
   updatePersonalProfile,
   updatePasswordAndRotateSession

@@ -1,6 +1,6 @@
 const express=require('express');
 const {requireAuth}=require('../middlewares/require-auth');
-const {requireRole}=require('../middlewares/require-role');
+const {requireRole, requireStaffPosition}=require('../middlewares/require-role');
 const {ROLES}=require('../constants/roles');
 const reception=require('../controllers/reception.controller');
 const reports=require('../controllers/report.controller');
@@ -9,7 +9,7 @@ const notificationModel=require('../models/notification.model');
 const {emitBookingCompletedSafe}=require('../events/loyalty.events');
 const {id}=require('../utils/booking-time');
 const router=express.Router();
-const access=[requireAuth,requireRole(ROLES.STAFF,ROLES.FACILITY_MANAGER,ROLES.OWNER)];
+const access=[requireAuth,requireRole(ROLES.STAFF,ROLES.FACILITY_MANAGER,ROLES.OWNER),requireStaffPosition('RECEPTIONIST')];
 
 async function notifyReceptionAction(req, res) {
   const bookingId = id(req.params.id);

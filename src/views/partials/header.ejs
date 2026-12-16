@@ -21,7 +21,12 @@
       <%
         const isOwner = currentRoles.includes('OWNER');
         const canManage = isOwner || currentRoles.includes('FACILITY_MANAGER');
-        const canOperate = canManage || currentRoles.includes('STAFF');
+        const isStaff = currentRoles.includes('STAFF');
+        const positions = typeof currentPositions !== 'undefined' && Array.isArray(currentPositions) ? currentPositions : [];
+        const canOperate = canManage || isStaff;
+        const canTechnical = canManage || (isStaff && positions.includes('TECHNICAL'));
+        const canCleaning = canManage || (isStaff && positions.includes('CLEANING'));
+        const canReception = canManage || (isStaff && positions.includes('RECEPTIONIST'));
         const operationsLinks = [];
 
         if (canManage) {
@@ -32,10 +37,16 @@
         }
 
         if (canOperate) {
+          operationsLinks.push({ label: 'Sự cố sân', href: '/quan-ly/su-co' });
+        }
+        if (canTechnical) {
+          operationsLinks.push({ label: 'Nhiệm vụ kỹ thuật', href: '/ky-thuat/nhiem-vu' });
+        }
+        if (canCleaning) {
+          operationsLinks.push({ label: 'Công việc vệ sinh', href: '/ve-sinh/cong-viec' });
+        }
+        if (canReception) {
           operationsLinks.push(
-            { label: 'Sự cố sân', href: '/quan-ly/su-co' },
-            { label: 'Nhiệm vụ kỹ thuật', href: '/ky-thuat/nhiem-vu' },
-            { label: 'Công việc vệ sinh', href: '/ve-sinh/cong-viec' },
             { label: 'Tra cứu tại quầy', href: '/le-tan/lich-dat' },
             { label: 'Bán hàng tại quầy', href: '/le-tan/san-pham', active: currentPath.startsWith('/le-tan/san-pham') || currentPath.startsWith('/le-tan/don-hang') }
           );

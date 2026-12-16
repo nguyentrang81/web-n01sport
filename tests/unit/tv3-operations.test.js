@@ -147,3 +147,52 @@ test('operations views (technical, cleaning, manager dispatch) render cleanly an
   });
   assert.match(mgrHtml, /Điều phối Kỹ thuật &amp; Vệ sinh/);
 });
+
+test('header.ejs and requireStaffPosition strictly isolate TECHNICAL, CLEANING, and RECEPTIONIST menus and routes', async () => {
+  const { requireStaffPosition } = require('../../src/middlewares/require-role');
+  const headerPath = path.resolve(__dirname, '../../src/views/partials/header.ejs');
+  const baseHeader = {
+    currentUser: { id: 10, full_name: 'Nguyễn Văn Kỹ Thuật' },
+    currentRoles: ['STAFF'],
+    currentPath: '/',
+    csrfToken: 'tok',
+    unreadNotificationCount: 0
+  };
+
+  const techHtml = await ejs.renderFile(headerPath, { ...baseHeader, currentPositions: ['TECHNICAL'] });
+  assert.ok(techHtml.includes('Nhiệm vụ kỹ thuật'));
+  assert.ok(techHtml.includes('Sự cố sân'));
+  assert.ok(!techHtml.includes('Công việc vệ sinh'));
+  assert.ok(!techHtml.includes('Tra cứu tại quầy'));
+  assert.ok(!techHtml.includes('Bán hàng tại quầy'));
+
+  const cleanHtml = await ejs.renderFile(headerPath, { ...baseHeader, currentPositions: ['CLEANING'] });
+  assert.ok(cleanHtml.includes('Công việc vệ sinh'));
+  assert.ok(!cleanHtml.includes('Nhiệm vụ kỹ thuật'));
+  assert.ok(!cleanHtml.includes('Tra cứu tại quầy'));
+  assert.ok(!cleanHtml.includes('Bán hàng tại quầy'));
+
+  const recHtml = await ejs.renderFile(headerPath, { ...baseHeader, currentPositions: ['RECEPTIONIST'] });
+  assert.ok(recHtml.includes('Tra cứu tại quầy'));
+  assert.ok(recHtml.includes('Bán hàng tại quầy'));
+  assert.ok(!recHtml.includes('Nhiệm vụ kỹ thuật'));
+  assert.ok(!recHtml.includes('Công việc vệ sinh'));
+
+  // Middleware blocks TECHNICAL from RECEPTIONIST route with 403
+  let statusCode = 200;
+  let calledNext = false;
+  const req = { user: { id: 10, roles: [{ code: 'STAFF' }], staffPositions: ['TECHNICAL'] } };
+  const res = {
+    status(c) { statusCode = c; return this; },
+    render() { return this; }
+  };
+  requireStaffPosition('RECEPTIONIST')(req, res, () => { calledNext = true; });
+  assert.equal(calledNext, false);
+  assert.equal(statusCode, 403);
+
+  // Middleware allows TECHNICAL on TECHNICAL route
+  statusCode = 200;
+  requireStaffPosition('TECHNICAL')(req, res, () => { calledNext = true; });
+  assert.equal(calledNext, true);
+  assert.equal(statusCode, 200);
+});
