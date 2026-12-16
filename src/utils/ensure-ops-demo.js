@@ -1,5 +1,5 @@
 const pool = require('../config/database');
-const { hashPassword } = require('./password');
+const { hashPassword } = require('../models/user.model');
 const logger = require('./logger');
 
 async function ensureStaffAccount({
