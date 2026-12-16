@@ -12,12 +12,9 @@
       <li>
         <a href="/" class="nav-link <%= currentPath === '/' ? 'active' : '' %>">Trang chủ</a>
       </li>
-      <% const isCustomerOrCoach = currentRoles.includes('CUSTOMER') || currentRoles.includes('COACH'); %>
-      <% if (isCustomerOrCoach) { %>
+      <% if (currentUser) { %>
         <li><a class="nav-link <%= currentPath.startsWith('/tai-khoan/lich-dat') ? 'active' : '' %>" href="/tai-khoan/lich-dat">Lịch đặt của tôi</a></li>
         <li><a class="nav-link <%= currentPath.startsWith('/tai-khoan/giao-dich') ? 'active' : '' %>" href="/tai-khoan/giao-dich">Lịch sử giao dịch</a></li>
-      <% } %>
-      <% if (currentUser) { %>
         <% const unreadBadge = typeof unreadNotificationCount === 'number' ? unreadNotificationCount : 0; %>
         <li><a class="nav-link <%= currentPath.startsWith('/tai-khoan/thong-bao') ? 'active' : '' %>" href="/tai-khoan/thong-bao">Thông báo<%= unreadBadge > 0 ? ' (' + unreadBadge + ')' : '' %></a></li>
       <% } %>

@@ -9,7 +9,7 @@ const { requireRole } = require('../middlewares/require-role');
 const { ROLES } = require('../constants/roles');
 
 const router = express.Router();
-const customerAccess = [requireAuth, requireRole(ROLES.CUSTOMER, ROLES.COACH)];
+const customerAccess = [requireAuth];
 
 router.get('/', async (req, res, next) => {
   try {

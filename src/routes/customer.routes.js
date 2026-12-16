@@ -9,7 +9,7 @@ const { requireRole } = require('../middlewares/require-role');
 const { ROLES } = require('../constants/roles');
 
 const router = express.Router();
-const customerAccess = [requireAuth, requireRole(ROLES.CUSTOMER, ROLES.COACH)];
+const customerAccess = [requireAuth];
 
 // Phân hệ 01: Hồ sơ cá nhân & Đổi mật khẩu (TV1)
 router.get('/tai-khoan/ho-so', requireAuth, accountController.showProfile);
