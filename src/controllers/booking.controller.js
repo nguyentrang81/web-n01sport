@@ -34,14 +34,46 @@ async function showQuote(req, res) {
   return renderDraft(res, courtId, interval.day, { ...interval, promotionCode }, quote);
 }
 
+async function notifyReceptionAboutNote(user, bookingId, note) {
+  if (!note) return;
+  try {
+    const current = await bookingModel.findOwn(user.id, bookingId);
+    if (!current || !current.facility_id) return;
+    const [staffRows] = await pool.execute(
+      `SELECT DISTINCT e.user_id
+       FROM facility_staff_assignments a
+       JOIN employees e ON e.id = a.employee_id
+       WHERE a.facility_id = ? AND a.position_code = 'RECEPTIONIST'
+         AND a.starts_at <= UTC_TIMESTAMP(6) AND (a.ends_at IS NULL OR a.ends_at > UTC_TIMESTAMP(6))
+         AND e.status = 'ACTIVE'`,
+      [current.facility_id]
+    );
+    await Promise.all(staffRows.map((row) => notificationModel.createSafe({
+      userId: row.user_id,
+      bookingId: current.id,
+      facilityId: current.facility_id,
+      kind: 'BOOKING_CUSTOMER_NOTE',
+      title: `Ghi chú mới từ khách — ${current.code}`,
+      body: `${user.full_name || 'Khách hàng'} (${current.court_name}): "${note}"`
+    })));
+  } catch (_) {
+    // Non-blocking notification to reception
+  }
+}
+
 async function store(req, res) {
   if (!req.user.phone || !String(req.user.phone).trim()) {
     req.setFlash('warning', 'Vui lòng bổ sung số điện thoại liên hệ trước khi đặt sân.');
     return res.redirect(303, '/tai-khoan/ho-so?needPhone=1');
   }
+  const initialNote = typeof req.body.ghi_chu === 'string' ? req.body.ghi_chu.trim().slice(0, 500) : '';
   const held = await booking.reserve(req.user, booking.input(req.body));
+  if (initialNote) {
+    await bookingModel.saveOwnNote(req.user.id, held.id, initialNote).catch(() => {});
+    await notifyReceptionAboutNote(req.user, held.id, initialNote);
+  }
   req.setFlash('success', held.status === 'CONFIRMED'
-    ? 'Đã xác nhận lịch đặt.'
+    ? 'Đã xác nhận lịch đặt (0đ).'
     : 'Đã giữ sân 15 phút. Hãy thanh toán trong thời gian giữ chỗ.');
   return res.redirect(303, '/tai-khoan/lich-dat/' + held.id);
 }
@@ -105,32 +137,7 @@ async function saveOwnNote(req, res) {
   }
   const saved = await bookingModel.saveOwnNote(req.user.id, bookingId, note || null);
   if (!saved) throw httpError(404, 'Không tìm thấy lịch đặt.');
-  if (note) {
-    try {
-      const current = await bookingModel.findOwn(req.user.id, bookingId);
-      if (current && current.facility_id) {
-        const [staffRows] = await pool.execute(
-          `SELECT DISTINCT e.user_id
-           FROM facility_staff_assignments a
-           JOIN employees e ON e.id = a.employee_id
-           WHERE a.facility_id = ? AND a.position_code = 'RECEPTIONIST'
-             AND a.starts_at <= UTC_TIMESTAMP(6) AND (a.ends_at IS NULL OR a.ends_at > UTC_TIMESTAMP(6))
-             AND e.status = 'ACTIVE'`,
-          [current.facility_id]
-        );
-        await Promise.all(staffRows.map((row) => notificationModel.createSafe({
-          userId: row.user_id,
-          bookingId: current.id,
-          facilityId: current.facility_id,
-          kind: 'BOOKING_CUSTOMER_NOTE',
-          title: `Ghi chú mới từ khách — ${current.code}`,
-          body: `${req.user.full_name || 'Khách hàng'} (${current.court_name}): "${note}"`
-        })));
-      }
-    } catch (_) {
-      // Non-blocking notification to reception
-    }
-  }
+  await notifyReceptionAboutNote(req.user, bookingId, note);
   req.setFlash('success', 'Đã lưu ghi chú cho lịch đặt và chuyển tới lễ tân.');
   return res.redirect(303, '/tai-khoan/lich-dat/' + bookingId);
 }

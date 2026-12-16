@@ -136,7 +136,11 @@
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;">
             <label style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.84rem;font-weight:700;color:var(--slate-700);">
               Mã khuyến mãi:
-              <input class="form-control" name="khuyen_mai" maxlength="40" placeholder="Nhập mã nếu có..." value="<%= values.promotionCode || '' %>" style="width:170px;padding:0.35rem 0.65rem;font-size:0.85rem;">
+              <input class="form-control" name="khuyen_mai" maxlength="40" placeholder="Nhập mã nếu có..." value="<%= values.promotionCode || '' %>" style="width:165px;padding:0.35rem 0.65rem;font-size:0.85rem;">
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.84rem;font-weight:700;color:var(--slate-700);">
+              Ghi chú:
+              <input class="form-control" name="ghi_chu" maxlength="500" placeholder="VD: Thuê vợt, chuẩn bị nước..." value="<%= values.note || '' %>" style="width:215px;padding:0.35rem 0.65rem;font-size:0.85rem;">
             </label>
             <button type="button" id="alobo-clear-slots" class="btn btn-outline btn-sm">Chọn lại</button>
           </div>
