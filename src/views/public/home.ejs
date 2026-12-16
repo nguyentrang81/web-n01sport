@@ -35,10 +35,12 @@
           </select>
         </div>
         <div>
+          <% const homeDistrictCodes = ['HAI_CHAU', 'THANH_KHE', 'SON_TRA', 'NGU_HANH_SON', 'LIEN_CHIEU', 'CAM_LE']; %>
+          <% const homeDistricts = areas.filter(a => homeDistrictCodes.includes(a.code)); %>
           <select name="khuVuc" class="form-control">
-            <option value="">Tất cả khu vực Đà Nẵng</option>
-            <% areas.forEach(area => { %>
-              <option value="<%= area.code %>"><%= area.name %></option>
+            <option value="">Tất cả quận Đà Nẵng</option>
+            <% (homeDistricts.length ? homeDistricts : areas).forEach(area => { %>
+              <option value="<%= area.code %>">Quận <%= area.name %></option>
             <% }); %>
           </select>
         </div>
@@ -59,8 +61,8 @@
             <%= sp.name %>
           </a>
         <% }); %>
-        <% areas.filter(area => ['HOA_CUONG','THANH_KHE','AN_HAI'].includes(area.code)).forEach(area => { %>
-          <a href="/san?khuVuc=<%= area.code %>" class="sport-chip"><%= area.name %></a>
+        <% areas.filter(area => ['HAI_CHAU','THANH_KHE','SON_TRA'].includes(area.code)).forEach(area => { %>
+          <a href="/san?khuVuc=<%= area.code %>" class="sport-chip">Quận <%= area.name %></a>
         <% }); %>
       </div>
     <% } %>
