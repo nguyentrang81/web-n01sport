@@ -7,14 +7,16 @@ async function list(req,res){
   const customer=typeof req.query.khach==='string'?req.query.khach.trim().slice(0,100):'';
   const hasDayParam=typeof req.query.ngay==='string';
   const day=req.query.ngay?dateKey(req.query.ngay):(hasDayParam||customer?'':today());
-  const data=await reception.list(req.user.id,{code,customer,day});
+  const rawSort=typeof req.query.sort==='string'?req.query.sort.trim():'created_desc';
+  const sort=['created_desc','created_asc','start_asc','start_desc'].includes(rawSort)?rawSort:'created_desc';
+  const data=await reception.list(req.user.id,{code,customer,day,sort});
   if(req.query.format==='json')return res.json({bookings:data.rows});
-  return res.render('reception/bookings/index',{pageTitle:'Lễ tân — tra cứu booking',...data,code,customer,day});
+  return res.render('reception/bookings/index',{pageTitle:'Lễ tân — tra cứu booking',...data,code,customer,day,sort});
 }
 async function show(req,res){
   const b=await reception.scoped(req.user.id,id(req.params.id));
   if(req.query.format==='json')return res.json({booking:b});
-  return res.render('reception/bookings/index',{pageTitle:'Booking '+b.code,rows:[b],facilities:await reception.facilities(req.user.id),code:b.code,customer:'',day:today()});
+  return res.render('reception/bookings/index',{pageTitle:'Booking '+b.code,rows:[b],facilities:await reception.facilities(req.user.id),code:b.code,customer:'',day:today(),sort:'created_desc'});
 }
 async function action(req,res){
   const bookingId=id(req.params.id);

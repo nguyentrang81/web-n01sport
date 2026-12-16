@@ -5,10 +5,19 @@
   <h1>Lễ tân — tra cứu booking</h1>
   <p>Cơ sở được phép xem: <%= facilities.map(f=>f.name).join(', ') %></p>
   <% const customerQuery = typeof customer === 'string' ? customer : ''; %>
+  <% const currentSort = typeof sort === 'string' && sort ? sort : 'created_desc'; %>
   <form method="get" action="/le-tan/lich-dat" class="tv2-inline">
     <label>Mã booking / QR <input class="form-control" name="q" value="<%= code %>" maxlength="256" placeholder="Mã BK-... hoặc QR"></label>
     <label>Khách hàng <input class="form-control" name="khach" value="<%= customerQuery %>" maxlength="100" placeholder="Tên hoặc SĐT khách"></label>
     <label>Ngày chơi <input class="form-control" type="date" name="ngay" value="<%= day %>"></label>
+    <label>Sắp xếp
+      <select class="form-control" name="sort">
+        <option value="created_desc" <%= currentSort === 'created_desc' ? 'selected' : '' %>>Thời gian đặt (Mới nhất)</option>
+        <option value="created_asc" <%= currentSort === 'created_asc' ? 'selected' : '' %>>Thời gian đặt (Cũ nhất)</option>
+        <option value="start_asc" <%= currentSort === 'start_asc' ? 'selected' : '' %>>Giờ chơi (Sớm nhất)</option>
+        <option value="start_desc" <%= currentSort === 'start_desc' ? 'selected' : '' %>>Giờ chơi (Muộn nhất)</option>
+      </select>
+    </label>
     <button class="btn btn-primary">Tra cứu</button>
     <a href="/le-tan/lich-dat" class="btn btn-outline">Hôm nay</a>
   </form>
