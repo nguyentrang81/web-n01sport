@@ -1,8 +1,9 @@
 const pool = require('../config/database');
+const { resolveClubName } = require('../utils/club-name');
 
 const fields = `b.id,b.code,b.status,b.start_at,b.end_at,b.expires_at,b.created_at,b.court_fee,
     b.discount_amount,b.amount_due,b.operations_note,c.id AS court_id,c.code AS court_code,c.name AS court_name,
-    f.id AS facility_id,f.name AS facility_name,
+    f.id AS facility_id,f.code AS facility_code,f.name AS facility_name,st.name AS sport_name,
     cu.full_name AS booker_name,u.email AS booker_email,COALESCE(u.phone, cu.phone) AS booker_phone,
     (b.status='PENDING_PAYMENT' AND b.expires_at>UTC_TIMESTAMP(6)
       AND NOT EXISTS (SELECT 1 FROM booking_cancellation_requests q WHERE q.booking_id=b.id AND q.status='PENDING')
@@ -11,7 +12,12 @@ const fields = `b.id,b.code,b.status,b.start_at,b.end_at,b.expires_at,b.created_
         AND cb.starts_at<LEAST(cb.ends_at,COALESCE(cb.released_at,cb.ends_at)))) AS can_pay,
     (b.status IN ('CONFIRMED','PENDING_PAYMENT') AND UTC_TIMESTAMP(6)<=b.start_at-INTERVAL 12 HOUR
       AND (b.status='CONFIRMED' OR b.expires_at>UTC_TIMESTAMP(6))) AS can_cancel`;
-const joins = 'FROM bookings b JOIN courts c ON c.id=b.court_id JOIN facilities f ON f.id=c.facility_id JOIN customers cu ON cu.id=b.customer_id LEFT JOIN users u ON u.id=cu.user_id';
+const joins = 'FROM bookings b JOIN courts c ON c.id=b.court_id LEFT JOIN sport_types st ON st.id=c.sport_type_id JOIN facilities f ON f.id=c.facility_id JOIN customers cu ON cu.id=b.customer_id LEFT JOIN users u ON u.id=cu.user_id';
+
+function withClubName(row) {
+  if (!row) return row;
+  return { ...row, club_name: resolveClubName(row.facility_code, row.sport_name, row.facility_name) };
+}
 
 function toUtcSql(value) {
   const d = value instanceof Date ? value : new Date(value);
@@ -27,12 +33,12 @@ async function hold({ code, customerId, courtId, interval, promotionId }) {
 async function listOwn(userId) {
   const [rows] = await pool.execute(`SELECT ${fields} ${joins}
     WHERE cu.user_id=? ORDER BY b.start_at DESC,b.id DESC`, [userId]);
-  return rows;
+  return rows.map(withClubName);
 }
 
 async function findOwn(userId, bookingId) {
   const [[row]] = await pool.execute(`SELECT ${fields} ${joins} WHERE cu.user_id=? AND b.id=?`, [userId,bookingId]);
-  return row ?? null;
+  return row ? withClubName(row) : null;
 }
 
 async function history(bookingId) {

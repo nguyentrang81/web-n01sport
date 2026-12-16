@@ -7,6 +7,7 @@ const bookingController = require('../controllers/booking.controller');
 const { requireAuth } = require('../middlewares/require-auth');
 const { requireRole } = require('../middlewares/require-role');
 const { ROLES } = require('../constants/roles');
+const { resolveClubName } = require('../utils/club-name');
 
 const router = express.Router();
 const customerAccess = [requireAuth];
@@ -32,20 +33,12 @@ router.get('/', async (req, res, next) => {
 
     const visibleCourts = courts.filter((c) => c.facility_code !== 'DEMO_DN');
     const groupedMap = new Map();
-    const clusterTitles = {
-      'DN_HAICHAU:Cầu lông': 'Sân Cầu Lông Sông Hàn Pro',
-      'DN_HAICHAU:Pickleball': 'Hàn River Pickleball Club',
-      'DN_THANHKHE:Pickleball': 'Apex Pickleball Đà Nẵng',
-      'DN_THANHKHE:Bóng đá mini 5 người': 'Sân Bóng Đá Mini Thanh Khê Arena',
-      'DN_SONTRA:Tennis': 'Mỹ Khê Tennis Club'
-    };
     for (const c of visibleCourts) {
       const key = `${c.facility_id}:${c.sport_type_id || c.sport_name}`;
       if (!groupedMap.has(key)) {
-        const titleKey = `${c.facility_code}:${c.sport_name}`;
         groupedMap.set(key, {
           ...c,
-          cluster_name: clusterTitles[titleKey] || c.name,
+          cluster_name: resolveClubName(c.facility_code, c.sport_name, c.name),
           sub_court_count: 1
         });
       } else {

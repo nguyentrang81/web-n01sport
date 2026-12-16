@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const { httpError, dateKey, seconds, clock, localInstant } = require('../utils/booking-time');
+const { resolveClubName } = require('../utils/club-name');
 
 const labels = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 const states = { AVAILABLE: 'Còn trống', CLOSED: 'Ngoài giờ mở cửa', BLOCKED: 'Tạm ngừng', BOOKED: 'Đã đặt', PAST: 'Đã qua', UNPRICED: 'Chưa có giá' };
@@ -8,7 +9,7 @@ const blockLabels = { INCIDENT: 'Bảo trì', MAINTENANCE: 'Bảo trì / Chặn 
 async function publicCourt(courtId) {
   const [[court]] = await pool.execute(
     `SELECT c.id, c.name, c.code, c.facility_id, c.sport_type_id, st.name AS sport_name,
-            f.name AS facility_name, a.name AS area_name
+            f.code AS facility_code, f.name AS facility_name, a.name AS area_name
      FROM courts c
      JOIN facilities f ON f.id=c.facility_id
      JOIN facility_areas a ON a.code=f.area_code
@@ -17,6 +18,7 @@ async function publicCourt(courtId) {
     [courtId]
   );
   if (!court) throw httpError(404, 'Không tìm thấy sân đang hoạt động.');
+  court.club_name = resolveClubName(court.facility_code, court.sport_name, court.facility_name);
   return court;
 }
 

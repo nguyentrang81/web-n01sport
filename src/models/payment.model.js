@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const { resolveClubName } = require('../utils/club-name');
 
 async function create(bookingId, key, amount) {
   const [result] = await pool.execute('CALL create_payment_request(?,?,?)', [bookingId,key,amount]);
@@ -28,11 +29,12 @@ async function listCustomerHistory(userId) {
     pool.execute(
       `SELECT p.id, p.booking_id, p.status, p.amount, p.provider_ref, p.created_at, p.received_at,
               b.code AS booking_code, b.status AS booking_status, b.start_at,
-              c.name AS court_name, f.name AS facility_name
+              c.name AS court_name, st.name AS sport_name, f.code AS facility_code, f.name AS facility_name
        FROM payments p
        JOIN bookings b ON b.id = p.booking_id
        JOIN customers cu ON cu.id = b.customer_id
        JOIN courts c ON c.id = b.court_id
+       LEFT JOIN sport_types st ON st.id = c.sport_type_id
        JOIN facilities f ON f.id = c.facility_id
        WHERE cu.user_id = ?
        ORDER BY COALESCE(p.received_at, p.created_at) DESC, p.id DESC
@@ -42,12 +44,13 @@ async function listCustomerHistory(userId) {
     pool.execute(
       `SELECT rr.id, p.booking_id, rr.amount, rr.status AS request_status,
               r.status AS refund_status, r.settled_at, rr.requested_at,
-              b.code AS booking_code, c.name AS court_name, f.name AS facility_name
+              b.code AS booking_code, c.name AS court_name, st.name AS sport_name, f.code AS facility_code, f.name AS facility_name
        FROM refund_requests rr
        JOIN payments p ON p.id = rr.payment_id
        JOIN bookings b ON b.id = p.booking_id
        JOIN customers cu ON cu.id = b.customer_id
        JOIN courts c ON c.id = b.court_id
+       LEFT JOIN sport_types st ON st.id = c.sport_type_id
        JOIN facilities f ON f.id = c.facility_id
        LEFT JOIN refunds r ON r.id = (SELECT MAX(r2.id) FROM refunds r2 WHERE r2.request_id = rr.id)
        WHERE cu.user_id = ?
@@ -64,7 +67,7 @@ async function listCustomerHistory(userId) {
     bookingId: row.booking_id,
     bookingCode: row.booking_code,
     courtName: row.court_name,
-    facilityName: row.facility_name,
+    facilityName: resolveClubName(row.facility_code, row.sport_name, row.facility_name),
     amount: Number(row.amount || 0),
     status: row.status,
     providerRef: row.provider_ref || '',

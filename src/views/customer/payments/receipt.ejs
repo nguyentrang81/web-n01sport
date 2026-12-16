@@ -6,7 +6,7 @@
     <section class="card tv2-stack">
       <h2><%= current.code %></h2>
       <dl class="tv2-details">
-        <dt>Sân</dt><dd><%= current.court_name %> · <%= current.facility_name %></dd>
+        <dt>Sân</dt><dd><%= current.court_name %> · <%= current.club_name || current.facility_name %></dd>
         <dt>Tiền sân</dt><dd><%= money(current.court_fee) %></dd>
         <dt>Giảm giá</dt><dd><%= money(current.discount_amount) %></dd>
         <dt>Đã thu</dt><dd><strong><%= money(captured.reduce((sum, item) => sum + Number(item.amount), 0)) %></strong></dd>
