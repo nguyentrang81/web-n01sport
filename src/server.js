@@ -5,6 +5,7 @@ const env = require('./config/env');
 const pool = require('./config/database');
 const logger = require('./utils/logger');
 const { startExpiryJob } = require('./jobs/expire-bookings.job');
+const { ensureOpsDemoData } = require('./utils/ensure-ops-demo');
 
 async function ensureHoldBookingProcedure() {
   try {
@@ -37,6 +38,7 @@ async function startServer() {
     connection.release();
     logger.info(`Connected to MySQL database "${env.db.database}" at ${env.db.host}:${env.db.port}`);
     await ensureHoldBookingProcedure();
+    await ensureOpsDemoData();
 
     app.listen(env.port, () => {
       startExpiryJob();

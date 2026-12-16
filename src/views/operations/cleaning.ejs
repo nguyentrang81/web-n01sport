@@ -1,0 +1,130 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<%
+  const prioLabels = { URGENT: 'Khẩn cấp', HIGH: 'Ưu tiên cao', MEDIUM: 'Trung bình', LOW: 'Thấp' };
+  const statusLabels = {
+    ASSIGNED: { label: 'Được giao', cls: 'status-cancelled' },
+    ACCEPTED: { label: 'Đã nhận việc', cls: 'status-completed' },
+    IN_PROGRESS: { label: 'Đang vệ sinh', cls: 'status-pending' },
+    COMPLETED: { label: 'Hoàn thành', cls: 'status-confirmed' },
+    CANCELLED: { label: 'Đã hủy', cls: 'status-cancelled' }
+  };
+%>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../partials/flash') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">MOD-05 · Nhân viên Vệ sinh (CLEANING)</span>
+        <h1 class="section-title">Công việc vệ sinh theo ca</h1>
+        <p class="section-subtitle">Nhận đầu việc vệ sinh sân/khu vực theo ca làm, cập nhật tiến độ và báo sự cố phát sinh nếu có</p>
+      </div>
+    </div>
+
+    <% if (shifts && shifts.length) { %>
+      <div class="card" style="padding:1rem 1.25rem;">
+        <div style="font-weight:800;font-size:0.92rem;margin-bottom:0.45rem;color:var(--green-900);">Ca làm vệ sinh của tôi</div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+          <% shifts.slice(0, 4).forEach(sh => { %>
+            <span class="amenity-tag"><%= sh.facility_name %> · <%= formatDateTime(sh.starts_at) %> – <%= formatDateTime(sh.ends_at) %></span>
+          <% }); %>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (courts && courts.length) { %>
+      <details class="card" style="padding:1rem 1.25rem;">
+        <summary style="cursor:pointer;font-weight:800;color:var(--green-800);">+ Báo sự cố phát sinh khi dọn sân (gửi sang bộ phận Kỹ thuật)</summary>
+        <form method="post" action="/ve-sinh/bao-su-co" style="margin-top:0.85rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.65rem;">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="form-label" style="margin:0;">Sân gặp sự cố
+            <select class="form-control" name="court_id" required>
+              <% courts.forEach(c => { %>
+                <option value="<%= c.id %>"><%= c.name %> (<%= c.facility_name %>)</option>
+              <% }); %>
+            </select>
+          </label>
+          <label class="form-label" style="margin:0;">Mức độ ưu tiên
+            <select class="form-control" name="priority">
+              <option value="HIGH">Ưu tiên cao</option>
+              <option value="URGENT">Khẩn cấp</option>
+              <option value="MEDIUM">Trung bình</option>
+              <option value="LOW">Thấp</option>
+            </select>
+          </label>
+          <label class="form-label" style="margin:0;grid-column:1 / -1;">Mô tả sự cố
+            <input class="form-control" name="description" placeholder="VD: Rò rỉ nước sát góc sân, bóng đèn chớp nháy, rách lưới..." required>
+          </label>
+          <div>
+            <button class="btn btn-primary btn-sm" type="submit">Gửi phiếu sự cố</button>
+          </div>
+        </form>
+      </details>
+    <% } %>
+
+    <% if (!tasks.length) { %>
+      <div class="card" style="text-align:center;padding:2rem;">
+        <p style="margin:0;color:var(--slate-600);font-weight:600;">Hiện chưa có công việc vệ sinh nào được giao trong ca.</p>
+      </div>
+    <% } else { %>
+      <div class="tv2-stack">
+        <% tasks.forEach(task => { %>
+          <% const st = statusLabels[task.status] || { label: task.status, cls: 'status-cancelled' }; %>
+          <article class="card tv2-stack" style="padding:1.25rem;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.75rem;align-items:flex-start;">
+              <div>
+                <div style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;margin-bottom:0.35rem;">
+                  <code>#CL-<%= task.id %></code>
+                  <span class="badge badge-green"><%= prioLabels[task.priority] || task.priority %></span>
+                  <span class="alobo-status-badge <%= st.cls %>"><%= st.label %></span>
+                </div>
+                <h2 style="font-size:1.05rem;font-weight:800;margin:0 0 0.25rem;">
+                  <%= task.court_name || task.area_label %>
+                  <% if (task.court_name && task.area_label) { %> · <%= task.area_label %><% } %>
+                </h2>
+                <p style="margin:0;color:var(--slate-700);font-size:0.92rem;"><%= task.details %></p>
+              </div>
+              <div style="text-align:right;font-size:0.82rem;color:var(--slate-500);">
+                <div>Giờ dự kiến: <strong style="color:var(--slate-800);"><%= formatDateTime(task.scheduled_at) %></strong></div>
+                <div>Cơ sở: <strong><%= task.facility_name %></strong></div>
+              </div>
+            </div>
+
+            <% if (task.result) { %>
+              <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:0.65rem 0.85rem;font-size:0.86rem;color:#065f46;">
+                <strong>Kết quả sau vệ sinh:</strong> <%= task.result %>
+              </div>
+            <% } %>
+
+            <% if (!['COMPLETED', 'CANCELLED'].includes(task.status)) { %>
+              <div style="border-top:1px solid var(--slate-200);padding-top:0.8rem;display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                <% if (task.status === 'ASSIGNED') { %>
+                  <form method="post" action="/ve-sinh/cong-viec/<%= task.id %>/trang-thai">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="next_status" value="ACCEPTED">
+                    <button class="btn btn-primary btn-sm" type="submit">Nhận việc</button>
+                  </form>
+                <% } else if (task.status === 'ACCEPTED') { %>
+                  <form method="post" action="/ve-sinh/cong-viec/<%= task.id %>/trang-thai">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="next_status" value="IN_PROGRESS">
+                    <button class="btn btn-primary btn-sm" type="submit" style="background:#d97706;border-color:#d97706;">Bắt đầu vệ sinh</button>
+                  </form>
+                <% } else if (task.status === 'IN_PROGRESS') { %>
+                  <form method="post" action="/ve-sinh/cong-viec/<%= task.id %>/trang-thai" style="display:flex;flex-wrap:wrap;gap:0.5rem;flex:1;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="next_status" value="COMPLETED">
+                    <input class="form-control" name="result" placeholder="Ghi kết quả vệ sinh (tùy chọn)..." style="flex:1;min-width:220px;">
+                    <button class="btn btn-primary btn-sm" type="submit" style="background:#059669;border-color:#059669;">Xác nhận hoàn thành</button>
+                  </form>
+                <% } %>
+              </div>
+            <% } %>
+          </article>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+</main>
+<%- include('../partials/footer') %>

@@ -1,0 +1,148 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<%
+  const prioLabels = { URGENT: 'Khẩn cấp', HIGH: 'Ưu tiên cao', MEDIUM: 'Trung bình', LOW: 'Thấp' };
+  const prioStyles = {
+    URGENT: 'background:#fee2e2;color:#b91c1c;',
+    HIGH: 'background:#fef3c7;color:#92400e;',
+    MEDIUM: 'background:var(--green-100);color:var(--green-800);',
+    LOW: 'background:#f1f5f9;color:#475569;'
+  };
+  const openCount = assignments.filter(a => !a.closed_at).length;
+%>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../partials/flash') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">MOD-05 · Nhân viên Kỹ thuật (TECHNICAL)</span>
+        <h1 class="section-title">Nhiệm vụ kỹ thuật &amp; Bảo trì</h1>
+        <p class="section-subtitle">Tiếp nhận phiếu sự cố, cập nhật tiến độ sửa chữa và gửi đề xuất tạm khóa sân bảo trì</p>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+        <span class="badge badge-green">Đang mở: <%= openCount %></span>
+        <a class="btn btn-outline btn-sm" href="/quan-ly/su-co">Báo sự cố sân</a>
+      </div>
+    </div>
+
+    <% if (shifts && shifts.length) { %>
+      <div class="card" style="padding:1rem 1.25rem;">
+        <div style="font-weight:800;font-size:0.92rem;margin-bottom:0.45rem;color:var(--green-900);">Ca trực kỹ thuật của tôi</div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+          <% shifts.slice(0, 4).forEach(sh => { %>
+            <span class="amenity-tag"><%= sh.facility_name %> · <%= formatDateTime(sh.starts_at) %> – <%= formatDateTime(sh.ends_at) %></span>
+          <% }); %>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (!assignments.length) { %>
+      <div class="card" style="text-align:center;padding:2rem;">
+        <p style="margin:0;color:var(--slate-600);font-weight:600;">Hiện chưa có nhiệm vụ kỹ thuật nào được giao.</p>
+      </div>
+    <% } else { %>
+      <div class="tv2-stack">
+        <% assignments.forEach(item => { %>
+          <%
+            const updates = updatesByAssignment[item.id] || [];
+            const maintList = maintByAssignment[item.id] || [];
+          %>
+          <article class="card tv2-stack" style="padding:1.25rem;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.75rem;align-items:flex-start;">
+              <div>
+                <div style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;margin-bottom:0.35rem;">
+                  <code>#TK-<%= item.ticket_id %></code>
+                  <span class="alobo-status-badge" style="<%= prioStyles[item.priority] || '' %>"><%= prioLabels[item.priority] || item.priority %></span>
+                  <% if (item.closed_at) { %>
+                    <span class="alobo-status-badge status-confirmed">Đã khắc phục</span>
+                  <% } else if (item.accepted_at) { %>
+                    <span class="alobo-status-badge status-completed">Đang xử lý</span>
+                  <% } else { %>
+                    <span class="alobo-status-badge status-pending">Chờ tiếp nhận</span>
+                  <% } %>
+                </div>
+                <h2 style="font-size:1.05rem;font-weight:800;margin:0 0 0.25rem;">
+                  <%= item.court_name || 'Thiết bị / Khu vực chung' %> · <span style="font-weight:600;color:var(--slate-600);"><%= item.facility_name %></span>
+                </h2>
+                <p style="margin:0;color:var(--slate-700);font-size:0.92rem;"><%= item.description %></p>
+              </div>
+              <div style="text-align:right;font-size:0.82rem;color:var(--slate-500);">
+                <div>Hạn xử lý: <strong style="color:var(--slate-800);"><%= formatDateTime(item.due_at) %></strong></div>
+                <div>Phụ trách: <strong><%= item.assignee_name %></strong></div>
+              </div>
+            </div>
+
+            <% if (updates.length) { %>
+              <div style="background:var(--green-50);border:1px solid var(--green-200);border-radius:10px;padding:0.75rem 0.9rem;font-size:0.86rem;">
+                <div style="font-weight:800;color:var(--green-900);margin-bottom:0.35rem;">Nhật ký xử lý kỹ thuật</div>
+                <% updates.forEach(u => { %>
+                  <div style="margin-bottom:0.25rem;">
+                    <strong><%= formatDateTime(u.created_at) %></strong> · <%= u.details %>
+                    <% if (u.evidence_ref) { %> <span style="color:var(--green-700);">[Minh chứng: <%= u.evidence_ref %>]</span><% } %>
+                  </div>
+                <% }); %>
+              </div>
+            <% } %>
+
+            <% if (maintList.length) { %>
+              <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:0.75rem 0.9rem;font-size:0.85rem;">
+                <div style="font-weight:800;color:#92400e;margin-bottom:0.3rem;">Đề xuất tạm khóa sân bảo trì</div>
+                <% maintList.forEach(m => { %>
+                  <div style="margin-bottom:0.2rem;">
+                    <strong><%= formatDateTime(m.starts_at) %> – <%= formatDateTime(m.ends_at) %></strong> · <%= m.details %>
+                    · <strong><%= m.status === 'APPROVED' ? 'Đã duyệt khóa sân' : m.status === 'REJECTED' ? 'Đã từ chối' : 'Chờ Quản lý duyệt' %></strong>
+                  </div>
+                <% }); %>
+              </div>
+            <% } %>
+
+            <% if (!item.closed_at) { %>
+              <div style="display:grid;gap:0.75rem;border-top:1px solid var(--slate-200);padding-top:0.85rem;">
+                <% if (!item.accepted_at) { %>
+                  <form method="post" action="/ky-thuat/nhiem-vu/<%= item.id %>/tiep-nhan">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="btn btn-primary btn-sm" type="submit">Tiếp nhận nhiệm vụ</button>
+                  </form>
+                <% } else { %>
+                  <form method="post" action="/ky-thuat/nhiem-vu/<%= item.id %>/cap-nhat" style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input class="form-control" name="details" placeholder="Nhập tiến độ / kết quả kiểm tra..." required style="flex:2;min-width:220px;">
+                    <input class="form-control" name="evidence_ref" placeholder="Mã/Link ảnh minh chứng (tùy chọn)" style="flex:1;min-width:170px;">
+                    <button class="btn btn-outline btn-sm" type="submit">Lưu tiến độ</button>
+                  </form>
+
+                  <details>
+                    <summary style="cursor:pointer;font-size:0.86rem;font-weight:700;color:#b45309;">+ Gửi đề xuất tạm khóa sân để bảo trì</summary>
+                    <form method="post" action="/ky-thuat/nhiem-vu/<%= item.id %>/de-xuat-bao-tri" style="margin-top:0.6rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.55rem;background:#fffbeb;padding:0.85rem;border-radius:10px;border:1px solid #fde68a;">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <label class="form-label" style="margin:0;">Bắt đầu (giờ VN)
+                        <input class="form-control" type="datetime-local" name="starts_at" required>
+                      </label>
+                      <label class="form-label" style="margin:0;">Kết thúc (giờ VN)
+                        <input class="form-control" type="datetime-local" name="ends_at" required>
+                      </label>
+                      <label class="form-label" style="margin:0;grid-column:1 / -1;">Lý do cần khóa sân
+                        <input class="form-control" name="details" placeholder="VD: Ngắt điện thay chấn lưu đèn LED trên cao..." required>
+                      </label>
+                      <div>
+                        <button class="btn btn-primary btn-sm" type="submit">Gửi Quản lý duyệt</button>
+                      </div>
+                    </form>
+                  </details>
+
+                  <form method="post" action="/ky-thuat/nhiem-vu/<%= item.id %>/dong" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input class="form-control" name="details" placeholder="Ghi chú nghiệm thu khi hoàn tất (tùy chọn)..." style="flex:1;min-width:220px;">
+                    <button class="btn btn-primary btn-sm" type="submit" style="background:#059669;border-color:#059669;">Hoàn tất &amp; Đóng nhiệm vụ</button>
+                  </form>
+                <% } %>
+              </div>
+            <% } %>
+          </article>
+        <% }); %>
+      </div>
+    <% } %>
+  </div>
+</main>
+<%- include('../partials/footer') %>

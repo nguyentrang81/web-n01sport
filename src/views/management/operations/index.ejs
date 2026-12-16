@@ -1,0 +1,188 @@
+<%- include('../../partials/head') %>
+<%- include('../../partials/header') %>
+<main class="main-content">
+  <div class="container tv2-stack">
+    <%- include('../../partials/flash') %>
+
+    <div class="section-header">
+      <div>
+        <span class="badge badge-green" style="margin-bottom:0.35rem;">Quản lý cơ sở · Điều phối vận hành</span>
+        <h1 class="section-title">Điều phối Kỹ thuật &amp; Vệ sinh</h1>
+        <p class="section-subtitle">Giao phiếu sự cố cho nhân viên kỹ thuật, duyệt đề xuất khóa sân bảo trì và giao đầu việc vệ sinh theo ca</p>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <a class="btn btn-outline btn-sm" href="/ky-thuat/nhiem-vu">Xem bảng Kỹ thuật</a>
+        <a class="btn btn-outline btn-sm" href="/ve-sinh/cong-viec">Xem bảng Vệ sinh</a>
+      </div>
+    </div>
+
+    <!-- 1. Pending Maintenance Requests -->
+    <section class="card tv2-stack">
+      <h2 style="font-size:1.05rem;font-weight:800;margin:0;">1. Đề xuất khóa sân bảo trì từ Kỹ thuật</h2>
+      <% if (!maintRequests.length) { %>
+        <p style="margin:0;color:var(--slate-500);">Chưa có đề xuất khóa sân bảo trì nào.</p>
+      <% } else { %>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Sân / Cơ sở</th>
+                <th>Nhân viên KT</th>
+                <th>Khung giờ đề xuất</th>
+                <th>Lý do</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% maintRequests.forEach(m => { %>
+                <tr>
+                  <td><strong><%= m.court_name || 'Khu vực chung' %></strong><div style="font-size:0.8rem;color:var(--slate-500);"><%= m.facility_name %></div></td>
+                  <td><%= m.tech_name %></td>
+                  <td style="white-space:nowrap;"><%= formatDateTime(m.starts_at) %> – <%= formatDateTime(m.ends_at) %></td>
+                  <td><%= m.details %></td>
+                  <td>
+                    <span class="alobo-status-badge <%= m.status === 'APPROVED' ? 'status-confirmed' : m.status === 'REJECTED' ? 'status-cancelled' : 'status-pending' %>">
+                      <%= m.status === 'APPROVED' ? 'Đã duyệt khóa sân' : m.status === 'REJECTED' ? 'Đã từ chối' : 'Chờ duyệt' %>
+                    </span>
+                  </td>
+                  <td>
+                    <% if (m.status === 'PENDING') { %>
+                      <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                        <form method="post" action="/quan-ly/dieu-phoi/bao-tri/<%= m.id %>">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                          <input type="hidden" name="decision" value="APPROVE">
+                          <button class="btn btn-primary btn-sm" type="submit">Duyệt khóa sân</button>
+                        </form>
+                        <form method="post" action="/quan-ly/dieu-phoi/bao-tri/<%= m.id %>">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                          <input type="hidden" name="decision" value="REJECT">
+                          <button class="btn btn-danger-outline btn-sm" type="submit">Từ chối</button>
+                        </form>
+                      </div>
+                    <% } else { %>
+                      <span style="color:var(--slate-400);">Đã xử lý</span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem;">
+      <!-- 2. Dispatch Technical Ticket -->
+      <section class="card tv2-stack">
+        <h2 style="font-size:1.05rem;font-weight:800;margin:0;">2. Giao phiếu sự cố cho NV Kỹ thuật</h2>
+        <% if (!openTickets.length || !techStaff.length) { %>
+          <p style="margin:0;color:var(--slate-500);">Chưa có phiếu sự cố mở hoặc chưa có nhân viên vị trí TECHNICAL đang hoạt động.</p>
+        <% } else { %>
+          <form method="post" action="/quan-ly/dieu-phoi/giao-ky-thuat" class="tv2-stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label class="form-label" style="margin:0;">Phiếu sự cố
+              <select class="form-control" name="ticket_id" required>
+                <% openTickets.forEach(t => { %>
+                  <option value="<%= t.id %>">#TK-<%= t.id %> · <%= t.court_name || 'Chung' %> (<%= t.facility_name %>) — <%= t.description.slice(0, 60) %></option>
+                <% }); %>
+              </select>
+            </label>
+            <label class="form-label" style="margin:0;">Nhân viên Kỹ thuật
+              <select class="form-control" name="staff_assignment_id" required>
+                <% techStaff.forEach(s => { %>
+                  <option value="<%= s.staff_assignment_id %>"><%= s.full_name %> — <%= s.facility_name %></option>
+                <% }); %>
+              </select>
+            </label>
+            <label class="form-label" style="margin:0;">Hạn hoàn thành (giờ VN)
+              <input class="form-control" type="datetime-local" name="due_at" required>
+            </label>
+            <button class="btn btn-primary btn-sm" type="submit">Giao nhiệm vụ kỹ thuật</button>
+          </form>
+        <% } %>
+      </section>
+
+      <!-- 3. Assign Cleaning Task -->
+      <section class="card tv2-stack">
+        <h2 style="font-size:1.05rem;font-weight:800;margin:0;">3. Giao công việc vệ sinh theo ca</h2>
+        <% if (!cleaningShifts.length) { %>
+          <p style="margin:0;color:var(--slate-500);">Chưa có ca làm sắp tới của nhân viên vị trí CLEANING.</p>
+        <% } else { %>
+          <form method="post" action="/quan-ly/dieu-phoi/giao-ve-sinh" class="tv2-stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <label class="form-label" style="margin:0;">Ca làm của NV Vệ sinh
+              <select class="form-control" name="shift_id" required>
+                <% cleaningShifts.forEach(sh => { %>
+                  <option value="<%= sh.shift_id %>"><%= sh.full_name %> · <%= sh.facility_name %> (<%= formatDateTime(sh.starts_at) %> – <%= formatDateTime(sh.ends_at) %>)</option>
+                <% }); %>
+              </select>
+            </label>
+            <label class="form-label" style="margin:0;">Sân cụ thể (tùy chọn)
+              <select class="form-control" name="court_id">
+                <option value="">-- Không chọn sân (dọn khu vực chung) --</option>
+                <% courts.forEach(c => { %>
+                  <option value="<%= c.id %>"><%= c.name %> (<%= c.facility_name %>)</option>
+                <% }); %>
+              </select>
+            </label>
+            <label class="form-label" style="margin:0;">Hoặc khu vực chung
+              <input class="form-control" name="area_label" placeholder="VD: Nhà vệ sinh tầng 1, Sảnh lễ tân...">
+            </label>
+            <label class="form-label" style="margin:0;">Nội dung công việc
+              <input class="form-control" name="details" placeholder="VD: Lau mặt sân, thu gom vỏ cầu, bổ sung giấy..." required>
+            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
+              <label class="form-label" style="margin:0;">Ưu tiên
+                <select class="form-control" name="priority">
+                  <option value="MEDIUM">Trung bình</option>
+                  <option value="HIGH">Cao</option>
+                  <option value="URGENT">Khẩn cấp</option>
+                  <option value="LOW">Thấp</option>
+                </select>
+              </label>
+              <label class="form-label" style="margin:0;">Giờ dự kiến (trong ca)
+                <input class="form-control" type="datetime-local" name="scheduled_at">
+              </label>
+            </div>
+            <button class="btn btn-primary btn-sm" type="submit">Giao việc vệ sinh</button>
+          </form>
+        <% } %>
+      </section>
+    </div>
+
+    <!-- 4. Recent Cleaning Tasks Overview -->
+    <% if (cleaningTasks.length) { %>
+      <section class="card tv2-stack">
+        <h2 style="font-size:1.05rem;font-weight:800;margin:0;">4. Tiến độ công việc vệ sinh gần đây</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã</th>
+                <th>Sân / Khu vực</th>
+                <th>Nhân viên</th>
+                <th>Dự kiến</th>
+                <th>Trạng thái</th>
+                <th>Kết quả</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% cleaningTasks.forEach(ct => { %>
+                <tr>
+                  <td><code>#CL-<%= ct.id %></code></td>
+                  <td><strong><%= ct.court_name || ct.area_label %></strong><div style="font-size:0.8rem;color:var(--slate-500);"><%= ct.details %></div></td>
+                  <td><%= ct.cleaner_name %></td>
+                  <td style="white-space:nowrap;"><%= formatDateTime(ct.scheduled_at) %></td>
+                  <td><span class="alobo-status-badge <%= ct.status === 'COMPLETED' ? 'status-confirmed' : ct.status === 'IN_PROGRESS' ? 'status-pending' : 'status-completed' %>"><%= ct.status %></span></td>
+                  <td><%= ct.result || '—' %></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    <% } %>
+  </div>
+</main>
+<%- include('../../partials/footer') %>
